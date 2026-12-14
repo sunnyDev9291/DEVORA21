@@ -366,7 +366,7 @@ export default function ResumeContentReview({
             placeholder="Senior Engineer | React | AWS"
           />
           <p className="mt-2 text-xs text-slate-400">
-            Changing the main role (before the first |) updates summary, experience roles, and the file name role.
+            Changing the main role (before the first |) updates the summary, the first company title, and the file name.
           </p>
         </div>
 
