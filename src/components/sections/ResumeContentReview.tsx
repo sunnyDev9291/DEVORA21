@@ -334,8 +334,8 @@ export default function ResumeContentReview({
         />
       )}
 
-      <div className={`grid grid-cols-1 ${embedded ? "" : "lg:grid-cols-2"} gap-4`}>
-        <div className={`${embedded ? "" : "lg:col-span-2"} rounded-2xl border border-orange-500/20 bg-blue-500/[0.05] px-5 py-4`}>
+      <div className={embedded ? "grid grid-cols-1 gap-4" : "space-y-4"}>
+        <div className="rounded-2xl border border-orange-500/20 bg-blue-500/[0.05] px-5 py-4">
           <div>
             <div>
               <p className="text-sm font-semibold text-orange-800 dark:text-blue-200">AI draft — edit before applying</p>
@@ -351,7 +351,7 @@ export default function ResumeContentReview({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] p-5">
+        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/90 p-5 shadow-sm dark:border-amber-400/20 dark:bg-amber-950/25">
           <label htmlFor="resume-title" className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white mb-2">
             <span className="w-6 h-6 rounded-md bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center text-xs">T</span>
             Resume title
@@ -370,7 +370,7 @@ export default function ResumeContentReview({
           </p>
         </div>
 
-        <div className={`${embedded ? "" : "lg:col-span-2"} rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] p-5`}>
+        <div className="rounded-2xl border border-violet-200/80 bg-violet-50/90 p-5 shadow-sm dark:border-violet-400/20 dark:bg-violet-950/25">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white mb-2">
             <span className="w-6 h-6 rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center text-xs">S</span>
             Skillsets
@@ -432,7 +432,7 @@ export default function ResumeContentReview({
           </p>
         </div>
 
-        <div className={`${embedded ? "" : "lg:col-span-2"} rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] p-5`}>
+        <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/90 p-5 shadow-sm dark:border-emerald-400/20 dark:bg-emerald-950/25">
           <label htmlFor="resume-summary" className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white mb-2">
             <span className="w-6 h-6 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs">∑</span>
             Summary
@@ -455,7 +455,10 @@ export default function ResumeContentReview({
         </div>
       </div>
 
-      <div ref={experienceSectionRef}>
+      <div
+        ref={experienceSectionRef}
+        className="rounded-2xl border border-orange-200/80 bg-orange-50/80 p-5 shadow-sm dark:border-orange-400/20 dark:bg-orange-950/25"
+      >
         <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
           <span className="w-6 h-6 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs">E</span>
           Experience ({content.experiences.length})
@@ -648,14 +651,17 @@ export default function ResumeContentReview({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] px-5 py-4">
-        <label htmlFor="resume-file-name" className="text-xs font-medium text-slate-500 mb-2 block">
+      <div className="rounded-2xl border border-sky-200/80 bg-sky-50/90 px-5 py-4 shadow-sm dark:border-sky-400/20 dark:bg-sky-950/25">
+        <label htmlFor="resume-file-name" className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-sky-500/15 text-xs text-sky-700 dark:text-sky-300">N</span>
+          <span>
           Expected resume name
           {content.fileName?.trim() ? (
             <span className="font-normal text-slate-400"> · from AI</span>
           ) : content.title.trim() ? (
             <span className="font-normal text-slate-400"> · from resume title</span>
           ) : null}
+          </span>
         </label>
         <input
           id="resume-file-name"

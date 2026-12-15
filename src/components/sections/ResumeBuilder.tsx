@@ -92,20 +92,7 @@ export default function ResumeBuilder() {
             {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
           </div>
 
-          <div className="px-6 py-8 sm:px-8 sm:py-10 space-y-10">
-            <ResumeFromJobPanel onFabActionsChange={(actions) => reportFabActions("from-job", actions)} />
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center" aria-hidden>
-                <div className="w-full border-t border-slate-200 dark:border-white/[0.08]" />
-              </div>
-              <div className="relative flex justify-center">
-                <span className="bg-white px-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:bg-warm-900 dark:text-slate-500">
-                  Or build step-by-step
-                </span>
-              </div>
-            </div>
-
+          <div className="px-4 py-6 sm:px-6 sm:py-8">
             {loading && !template && !prompt ? (
               <p className="text-sm text-slate-500">Loading your profile…</p>
             ) : (
@@ -114,6 +101,11 @@ export default function ResumeBuilder() {
                 userPrompt={prompt?.content ?? ""}
                 onWizardStepChange={setWizardStep}
                 onFabActionsChange={(actions) => reportFabActions("generator", actions)}
+                leading={
+                  <ResumeFromJobPanel
+                    onFabActionsChange={(actions) => reportFabActions("from-job", actions)}
+                  />
+                }
               />
             )}
           </div>

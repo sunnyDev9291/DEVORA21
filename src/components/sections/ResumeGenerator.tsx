@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import ResumeRawAiTextarea from "@/components/ui/ResumeRawAiTextarea";
 import CopyIconButton from "@/components/ui/CopyIconButton";
@@ -142,6 +142,8 @@ interface ResumeGeneratorProps {
   userPrompt: string;
   onWizardStepChange?: (step: number) => void;
   onFabActionsChange?: (actions: ResumeWorkspaceFabActions | null) => void;
+  /** One-shot job-link flow rendered at the top of the left board. */
+  leading?: ReactNode;
 }
 
 type Step = "form" | "review" | "done";
@@ -167,6 +169,7 @@ export default function ResumeGenerator({
   userPrompt,
   onWizardStepChange,
   onFabActionsChange,
+  leading,
 }: ResumeGeneratorProps) {
   const { user } = useAuth();
   const chatProfile = useMemo(() => {
@@ -1227,17 +1230,28 @@ export default function ResumeGenerator({
 
   return (
     <>
-      {/* Step 2: Job details */}
-      <div className={`transition-all duration-300 ${showReview ? "mb-8" : ""}`}>
-        <div className="flex items-center gap-3 mb-5">
-          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 text-sm font-bold">2</span>
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Target job details</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Tell the AI what role you&apos;re applying for</p>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="min-w-0 rounded-3xl border border-cyan-200/80 bg-cyan-50/90 p-5 shadow-sm dark:border-cyan-400/20 dark:bg-cyan-950/35 sm:p-6">
+          {leading ? <div className="mb-8">{leading}</div> : null}
+          {leading ? (
+            <div className="mb-6 border-t border-cyan-200/80 pt-6 dark:border-cyan-400/20">
+              <p className="text-xs font-semibold uppercase tracking-wider text-cyan-800/80 dark:text-cyan-200/80">
+                Target job details
+              </p>
+            </div>
+          ) : null}
+          {!leading ? (
+            <div className="mb-5">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Target job details</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Tell the AI what role you&apos;re applying for</p>
+            </div>
+          ) : (
+            <p className="mb-5 text-sm text-cyan-900/70 dark:text-cyan-100/70">
+              Tell the AI what role you&apos;re applying for, then generate from the center.
+            </p>
+          )}
 
-        <form onSubmit={handleGenerate} className="space-y-4">
+        <form id="new-resume-target-form" onSubmit={handleGenerate} className="space-y-4">
           <div>
             <label htmlFor="jobLink" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Job link
@@ -1435,35 +1449,6 @@ export default function ResumeGenerator({
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-3">
             <button
-              type="submit"
-              disabled={generating || applying || !canGenerate}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-tomato-600 to-sun-400 hover:from-tomato-500 hover:to-sun-300 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-orange-500/25 hover:shadow-blue-500/30 hover:-translate-y-px"
-            >
-              {generating ? (
-                <>
-                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Generating draft…
-                </>
-              ) : content ? (
-                <>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                  Generate new draft
-                </>
-              ) : (
-                <>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                  Generate AI draft
-                </>
-              )}
-            </button>
-            <button
               type="button"
               onClick={() => void runJobCheck()}
               disabled={generating || applying || jobChecking || !canJobCheck}
@@ -1501,7 +1486,32 @@ export default function ResumeGenerator({
             ) : null}
           </div>
         </form>
-      </div>
+        </div>
+
+        <div className="z-10 flex items-center justify-center py-2 lg:sticky lg:top-32 lg:self-start lg:px-1">
+          <button
+            type="submit"
+            form="new-resume-target-form"
+            disabled={generating || applying || !canGenerate}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-orange-500 to-rose-500 px-4 py-6 text-center text-sm font-bold text-white shadow-lg shadow-orange-500/30 transition-all hover:from-orange-400 hover:to-rose-400 disabled:cursor-not-allowed disabled:opacity-50 lg:w-28 lg:min-h-[9.5rem] lg:flex-col"
+          >
+            {generating ? (
+              <>
+                <svg className="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Generating…
+              </>
+            ) : content ? (
+              "Generate new draft"
+            ) : (
+              "Generate"
+            )}
+          </button>
+        </div>
+
+        <div className="min-w-0 rounded-3xl border border-violet-200/80 bg-violet-50/90 p-5 shadow-sm dark:border-violet-400/20 dark:bg-violet-950/30 sm:p-6">
 
       {error && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3">
@@ -1523,7 +1533,7 @@ export default function ResumeGenerator({
 
       {/* Step 3: Raw stream + structured review */}
       {showReview && (
-        <div ref={reviewRef} className="pt-8 border-t border-slate-200 dark:border-white/[0.06]">
+        <div ref={reviewRef}>
           {step === "done" && docxBase64 && (
             <div
               ref={successBannerRef}
@@ -1629,7 +1639,7 @@ export default function ResumeGenerator({
                 </h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   {generating
-                    ? "Raw stream fills first — structured fields appear when complete"
+                    ? "Live stream while the draft is written"
                     : lastGenerateDurationMs != null
                       ? `Review every field, then apply to your template · generated in ${formatElapsedMs(lastGenerateDurationMs)}`
                       : "Review every field, then apply to your template"}
@@ -1674,15 +1684,15 @@ export default function ResumeGenerator({
             </div>
           </div>
 
-          {(generating || streamOutput) && (
+          {generating ? (
             <div className="mb-6">
               <ResumeRawAiTextarea
                 value={streamOutput}
-                streaming={generating}
+                streaming
                 model={claudeModel}
               />
             </div>
-          )}
+          ) : null}
 
           {RESUME_SCORE_SYSTEM_ENABLED && atsModalOpen ? (
             <div className="rounded-2xl border border-dashed border-violet-500/25 bg-violet-500/[0.04] px-5 py-8 text-center">
@@ -1727,23 +1737,19 @@ export default function ResumeGenerator({
                 setRegenerateBaselineScore(null);
               }}
             />
-          ) : generating ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] px-6 py-8 text-center">
-              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                Title, summary, skillsets, and experience will fill here automatically once the raw JSON stream finishes.
-              </p>
-            </div>
           ) : null}
         </div>
       )}
 
       {!showReview && !generating && (
-        <div className="mt-8 rounded-2xl border border-dashed border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] px-6 py-10 text-center">
-          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-            After you generate, step 3 opens here — edit title, summary, skills, and experience before anything is written to your file.
+        <div className="rounded-2xl border border-dashed border-violet-300/70 bg-white/60 px-6 py-10 text-center dark:border-violet-400/20 dark:bg-white/[0.03]">
+          <p className="mx-auto max-w-md text-sm leading-relaxed text-violet-900/70 dark:text-violet-100/70">
+            Generate to stream the draft here. When it finishes, title, summary, skillsets, experience, and resume name open as separate sections.
           </p>
         </div>
       )}
+        </div>
+      </div>
 
       {RESUME_SCORE_SYSTEM_ENABLED && (
         <ResumeAtsScoreModal
