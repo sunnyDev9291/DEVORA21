@@ -20,6 +20,7 @@ export default function ResumeBuilder() {
   const { user } = useAuth();
   const { template, prompt, loading, error } = useUserProfileAssets(user?.id);
   const [wizardStep, setWizardStep] = useState(1);
+  const [boardEpoch, setBoardEpoch] = useState(0);
   const [fabBySource, setFabBySource] = useState<
     Partial<Record<FabSource, ResumeWorkspaceFabActions | null>>
   >({});
@@ -101,8 +102,10 @@ export default function ResumeBuilder() {
                 userPrompt={prompt?.content ?? ""}
                 onWizardStepChange={setWizardStep}
                 onFabActionsChange={(actions) => reportFabActions("generator", actions)}
+                onResetBoard={() => setBoardEpoch((epoch) => epoch + 1)}
                 leading={
                   <ResumeFromJobPanel
+                    key={boardEpoch}
                     onFabActionsChange={(actions) => reportFabActions("from-job", actions)}
                   />
                 }
