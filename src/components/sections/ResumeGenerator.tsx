@@ -199,6 +199,7 @@ export default function ResumeGenerator({
     () => readStoredClaudeModel() || DEFAULT_CLAUDE_MODEL
   );
   const [step, setStep] = useState<Step>("form");
+  const [leftPanelTab, setLeftPanelTab] = useState<"details" | "oneshot">("details");
   const [content, setContent] = useState<GeneratedResumeContent | null>(null);
   const [docxBase64, setDocxBase64] = useState("");
   const [fileName, setFileName] = useState("");
@@ -1230,26 +1231,58 @@ export default function ResumeGenerator({
 
   return (
     <>
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="min-w-0 rounded-3xl border border-cyan-200/80 bg-cyan-50/90 p-5 shadow-sm dark:border-cyan-400/20 dark:bg-cyan-950/35 sm:p-6">
-          {leading ? <div className="mb-8">{leading}</div> : null}
+      <div className="relative grid grid-cols-1 items-stretch gap-5 rounded-[2rem] bg-gradient-to-br from-sky-200/25 via-white/10 to-fuchsia-200/30 p-1 dark:from-sky-500/10 dark:via-transparent dark:to-fuchsia-500/15 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="min-w-0 rounded-[1.75rem] border border-white/60 bg-gradient-to-br from-cyan-100/55 via-white/40 to-sky-200/35 p-5 shadow-[0_24px_60px_-28px_rgba(14,165,233,0.55)] backdrop-blur-xl dark:border-white/10 dark:from-cyan-400/15 dark:via-slate-900/45 dark:to-sky-500/15 sm:p-6">
           {leading ? (
-            <div className="mb-6 border-t border-cyan-200/80 pt-6 dark:border-cyan-400/20">
-              <p className="text-xs font-semibold uppercase tracking-wider text-cyan-800/80 dark:text-cyan-200/80">
+            <div
+              role="tablist"
+              aria-label="Resume input"
+              className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-white/50 bg-white/35 p-1 shadow-inner backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leftPanelTab === "details"}
+                onClick={() => setLeftPanelTab("details")}
+                className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                  leftPanelTab === "details"
+                    ? "bg-gradient-to-r from-cyan-500/90 to-sky-500/80 text-white shadow-md shadow-cyan-500/25"
+                    : "text-slate-600 hover:bg-white/50 dark:text-slate-300 dark:hover:bg-white/10"
+                }`}
+              >
                 Target job details
-              </p>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leftPanelTab === "oneshot"}
+                onClick={() => setLeftPanelTab("oneshot")}
+                className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                  leftPanelTab === "oneshot"
+                    ? "bg-gradient-to-r from-cyan-500/90 to-sky-500/80 text-white shadow-md shadow-cyan-500/25"
+                    : "text-slate-600 hover:bg-white/50 dark:text-slate-300 dark:hover:bg-white/10"
+                }`}
+              >
+                One-shot · Job link → PDF
+              </button>
             </div>
-          ) : null}
-          {!leading ? (
+          ) : (
             <div className="mb-5">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Target job details</h3>
               <p className="text-sm text-slate-500 dark:text-slate-400">Tell the AI what role you&apos;re applying for</p>
             </div>
-          ) : (
-            <p className="mb-5 text-sm text-cyan-900/70 dark:text-cyan-100/70">
-              Tell the AI what role you&apos;re applying for, then generate from the center.
-            </p>
           )}
+
+          {leading ? (
+            <div className={leftPanelTab === "oneshot" ? "" : "hidden"}>{leading}</div>
+          ) : null}
+
+          <div className={leading && leftPanelTab !== "details" ? "hidden" : ""}>
+            {leading ? (
+              <p className="mb-5 text-sm text-cyan-900/70 dark:text-cyan-100/70">
+                Tell the AI what role you&apos;re applying for, then generate from the center.
+              </p>
+            ) : null}
 
         <form id="new-resume-target-form" onSubmit={handleGenerate} className="space-y-4">
           <div>
@@ -1486,32 +1519,38 @@ export default function ResumeGenerator({
             ) : null}
           </div>
         </form>
+          </div>
         </div>
 
-        <div className="z-10 flex items-center justify-center py-2 lg:sticky lg:top-32 lg:self-start lg:px-1">
+        <div className="relative z-10 flex items-center justify-center self-stretch py-3">
+          <span
+            className="pointer-events-none absolute bottom-10 left-1/2 top-10 hidden w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-orange-300/80 to-transparent dark:via-orange-400/40 lg:block"
+            aria-hidden
+          />
           <button
             type="submit"
             form="new-resume-target-form"
             disabled={generating || applying || !canGenerate}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-orange-500 to-rose-500 px-4 py-6 text-center text-sm font-bold text-white shadow-lg shadow-orange-500/30 transition-all hover:from-orange-400 hover:to-rose-400 disabled:cursor-not-allowed disabled:opacity-50 lg:w-28 lg:min-h-[9.5rem] lg:flex-col"
+            className="group relative flex h-32 w-32 flex-col items-center justify-center gap-1.5 rounded-full border border-white/70 bg-gradient-to-br from-amber-200/90 via-orange-500/90 to-rose-500/90 text-white shadow-[0_18px_50px_-12px_rgba(244,63,94,0.7)] backdrop-blur-md transition duration-200 hover:scale-105 hover:shadow-[0_22px_60px_-10px_rgba(244,63,94,0.85)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 dark:border-white/20"
           >
+            <span className="pointer-events-none absolute inset-1 rounded-full bg-gradient-to-b from-white/40 to-transparent" aria-hidden />
             {generating ? (
-              <>
-                <svg className="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Generating…
-              </>
-            ) : content ? (
-              "Generate new draft"
+              <svg className="relative h-6 w-6 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
             ) : (
-              "Generate"
+              <svg className="relative h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
             )}
+            <span className="relative px-3 text-center text-[13px] font-semibold leading-tight tracking-wide">
+              {generating ? "Working" : content ? "New draft" : "Generate"}
+            </span>
           </button>
         </div>
 
-        <div className="min-w-0 rounded-3xl border border-violet-200/80 bg-violet-50/90 p-5 shadow-sm dark:border-violet-400/20 dark:bg-violet-950/30 sm:p-6">
+        <div className="min-w-0 rounded-[1.75rem] border border-white/60 bg-gradient-to-br from-fuchsia-100/50 via-white/35 to-violet-200/45 p-5 shadow-[0_24px_60px_-28px_rgba(168,85,247,0.55)] backdrop-blur-xl dark:border-white/10 dark:from-fuchsia-500/15 dark:via-slate-900/45 dark:to-violet-500/20 sm:p-6">
 
       {error && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3">
@@ -1742,8 +1781,8 @@ export default function ResumeGenerator({
       )}
 
       {!showReview && !generating && (
-        <div className="rounded-2xl border border-dashed border-violet-300/70 bg-white/60 px-6 py-10 text-center dark:border-violet-400/20 dark:bg-white/[0.03]">
-          <p className="mx-auto max-w-md text-sm leading-relaxed text-violet-900/70 dark:text-violet-100/70">
+        <div className="flex min-h-[18rem] items-center justify-center rounded-3xl border border-white/50 bg-white/30 px-6 py-12 text-center shadow-inner backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+          <p className="mx-auto max-w-md text-sm leading-relaxed text-violet-950/70 dark:text-violet-100/80">
             Generate to stream the draft here. When it finishes, title, summary, skillsets, experience, and resume name open as separate sections.
           </p>
         </div>
