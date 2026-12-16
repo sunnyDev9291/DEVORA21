@@ -178,9 +178,6 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
     setGenerationKey((k) => k + 1);
   }
 
-  const hasClearableContent =
-    !!jobUrl.trim() || !!job || !!result || !!chatContent || !!error;
-
   useEffect(() => {
     if (!onFabActionsChange) return;
 
@@ -192,8 +189,7 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
     }
 
     onFabActionsChange({
-      showClear: true,
-      clearDisabled: running,
+      showClear: false,
       onClear: handleClear,
       showChat: true,
       chatDisabled: running || !canOpenResumeChat,
@@ -574,11 +570,6 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
             >
               {jobChecking ? "Job Check…" : "Job Check"}
             </Button>
-            {hasClearableContent ? (
-              <Button type="button" variant="secondary" onClick={handleClear} disabled={running}>
-                Clear
-              </Button>
-            ) : null}
           </div>
           {downloadFeedback ? (
             <p

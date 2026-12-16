@@ -35,11 +35,17 @@ export default function ResumeBuilder() {
   const activeFabs = useMemo(() => {
     const fromJob = fabBySource["from-job"];
     const generator = fabBySource.generator;
-    if (fromJob?.showChat) return fromJob;
-    if (generator?.showChat) return generator;
-    if (fromJob?.showClear) return fromJob;
-    if (generator?.showClear) return generator;
-    return null;
+    const chatSource = fromJob?.showChat ? fromJob : generator?.showChat ? generator : null;
+    const clearSource = generator?.showClear ? generator : fromJob?.showClear ? fromJob : null;
+    if (!chatSource && !clearSource) return null;
+    return {
+      showClear: Boolean(clearSource?.showClear),
+      clearDisabled: clearSource?.clearDisabled,
+      onClear: clearSource?.onClear ?? (() => {}),
+      showChat: Boolean(chatSource?.showChat),
+      chatDisabled: chatSource?.chatDisabled,
+      onOpenChat: chatSource?.onOpenChat ?? (() => {}),
+    };
   }, [fabBySource]);
 
   return (
