@@ -1234,11 +1234,12 @@ export default function ResumeGenerator({
     <>
       <div className="relative grid grid-cols-1 items-stretch gap-5 rounded-[2rem] bg-gradient-to-br from-sky-200/25 via-white/10 to-fuchsia-200/30 p-1 dark:from-sky-500/10 dark:via-transparent dark:to-fuchsia-500/15 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="min-w-0 rounded-[1.75rem] border border-white/60 bg-gradient-to-br from-cyan-100/55 via-white/40 to-sky-200/35 p-5 shadow-[0_24px_60px_-28px_rgba(14,165,233,0.55)] backdrop-blur-xl dark:border-white/10 dark:from-cyan-400/15 dark:via-slate-900/45 dark:to-sky-500/15 sm:p-6">
+          <div className="mb-5 flex items-start justify-between gap-3">
           {leading ? (
             <div
               role="tablist"
               aria-label="Resume input"
-              className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-white/50 bg-white/35 p-1 shadow-inner backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]"
+              className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl border border-white/50 bg-white/35 p-1 shadow-inner backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]"
             >
               <button
                 type="button"
@@ -1268,11 +1269,23 @@ export default function ResumeGenerator({
               </button>
             </div>
           ) : (
-            <div className="mb-5">
+            <div className="min-w-0">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Target job details</h3>
               <p className="text-sm text-slate-500 dark:text-slate-400">Tell the AI what role you&apos;re applying for</p>
             </div>
           )}
+            <button
+              type="button"
+              onClick={handleClear}
+              disabled={generating || applying || importingJob}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-md transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/15"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Clear
+            </button>
+          </div>
 
           {leading ? (
             <div className={leftPanelTab === "oneshot" ? "" : "hidden"}>{leading}</div>
@@ -1505,7 +1518,17 @@ export default function ResumeGenerator({
                 </>
               )}
             </button>
-
+            <button
+                type="button"
+                onClick={handleClear}
+                disabled={generating || applying || importingJob}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-white/[0.03] hover:bg-slate-50 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 font-semibold px-6 py-3.5 rounded-xl transition-all"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Clear
+              </button>
           </div>
         </form>
           </div>

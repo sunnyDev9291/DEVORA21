@@ -27,7 +27,7 @@ export default function ResumeWorkspaceFabs({ actions }: ResumeWorkspaceFabsProp
   if (!actions.showClear && !actions.showChat) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed bottom-[24px] right-[24px] z-[101] flex flex-col-reverse items-end gap-3">
+    <div className="pointer-events-none fixed bottom-6 right-6 z-[101] flex flex-col-reverse items-end gap-3">
       {actions.showClear ? (
         <button
           type="button"
