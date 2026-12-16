@@ -11,7 +11,7 @@ interface PageHeroProps {
 export default function PageHero({ title, description, children, priority = false }: PageHeroProps) {
   return (
     <header className="relative pt-32 pb-20 overflow-hidden min-h-[480px] flex items-center">
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div className="absolute inset-0" aria-hidden="true">
         <Image
           src="/bg-hero.webp"
           alt={HERO_IMAGE_ALT}

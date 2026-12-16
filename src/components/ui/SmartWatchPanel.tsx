@@ -7,7 +7,6 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import WatchBody from "@/components/smartwatch/WatchBody";
 import { useAuth } from "@/context/AuthContext";
 import { useResumeGenerateTimer } from "@/hooks/useResumeGenerateTimer";
@@ -32,12 +31,11 @@ function formatTimeLabel(d: Date): string {
 
 function clampPos(left: number, top: number): WatchPos {
   if (typeof window === "undefined") return { left, top };
-  const minTop = 88; // keep clear of the fixed navbar
   const maxLeft = Math.max(8, window.innerWidth - WATCH_W - 8);
-  const maxTop = Math.max(minTop, window.innerHeight - WATCH_H - 8);
+  const maxTop = Math.max(8, window.innerHeight - WATCH_H - 8);
   return {
     left: Math.min(maxLeft, Math.max(8, left)),
-    top: Math.min(maxTop, Math.max(minTop, top)),
+    top: Math.min(maxTop, Math.max(8, top)),
   };
 }
 
@@ -76,7 +74,6 @@ export default function SmartWatchPanel({ className = "" }: { className?: string
   const generateTimer = useResumeGenerateTimer();
   const todayCount = loading && count == null ? null : count ?? 0;
 
-  const [mounted, setMounted] = useState(false);
   const [pos, setPos] = useState<WatchPos>(() => defaultPos());
   const [timeLabel, setTimeLabel] = useState(() => formatTimeLabel(new Date()));
   const [dragging, setDragging] = useState(false);
@@ -93,7 +90,6 @@ export default function SmartWatchPanel({ className = "" }: { className?: string
   const generateDigital = generateTimer.active ? formatElapsedHms(generateTimer.elapsedMs) : null;
 
   useEffect(() => {
-    setMounted(true);
     setPos(readStoredPos());
   }, []);
 
@@ -147,12 +143,9 @@ export default function SmartWatchPanel({ className = "" }: { className?: string
     persistPos(posRef.current);
   };
 
-  if (!mounted) return null;
-
-  // Portal below the fixed navbar (z-50) so the watch never steals header clicks.
-  return createPortal(
+  return (
     <aside
-      className={`fixed z-40 touch-none select-none ${dragging ? "cursor-grabbing" : "cursor-grab"} ${className}`}
+      className={`fixed z-[90] touch-none select-none ${dragging ? "cursor-grabbing" : "cursor-grab"} ${className}`}
       style={{ left: pos.left, top: pos.top }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -176,7 +169,6 @@ export default function SmartWatchPanel({ className = "" }: { className?: string
           generateDigital={generateDigital}
         />
       </div>
-    </aside>,
-    document.body,
+    </aside>
   );
 }

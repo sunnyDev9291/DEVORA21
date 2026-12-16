@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import ResumeRawAiTextarea from "@/components/ui/ResumeRawAiTextarea";
 import CopyIconButton from "@/components/ui/CopyIconButton";
@@ -142,10 +142,6 @@ interface ResumeGeneratorProps {
   userPrompt: string;
   onWizardStepChange?: (step: number) => void;
   onFabActionsChange?: (actions: ResumeWorkspaceFabActions | null) => void;
-  /** One-shot job-link flow rendered at the top of the left board. */
-  leading?: ReactNode;
-  /** Remount the one-shot panel so Clear resets that tab without a page refresh. */
-  onResetBoard?: () => void;
 }
 
 type Step = "form" | "review" | "done";
@@ -171,8 +167,6 @@ export default function ResumeGenerator({
   userPrompt,
   onWizardStepChange,
   onFabActionsChange,
-  leading,
-  onResetBoard,
 }: ResumeGeneratorProps) {
   const { user } = useAuth();
   const chatProfile = useMemo(() => {
@@ -202,7 +196,6 @@ export default function ResumeGenerator({
     () => readStoredClaudeModel() || DEFAULT_CLAUDE_MODEL
   );
   const [step, setStep] = useState<Step>("form");
-  const [leftPanelTab, setLeftPanelTab] = useState<"details" | "oneshot">("details");
   const [content, setContent] = useState<GeneratedResumeContent | null>(null);
   const [docxBase64, setDocxBase64] = useState("");
   const [fileName, setFileName] = useState("");
@@ -468,7 +461,6 @@ export default function ResumeGenerator({
 
     abortRef.current?.abort();
     atsAbortRef.current?.abort();
-    jobCheckAbortRef.current?.abort();
 
     postingJobTitleRef.current = "";
     setForm((prev) => ({
@@ -478,7 +470,6 @@ export default function ResumeGenerator({
       companyName: "",
       jobDescription: "",
     }));
-    setLeftPanelTab("details");
     setStep("form");
     setContent(null);
     setGenerationKey((k) => k + 1);
@@ -486,21 +477,11 @@ export default function ResumeGenerator({
     setFileName("");
     setPdfBase64("");
     setPdfFileName("");
-    setArchiveId(null);
-    setArchivePlatform(null);
-    setDownloadChooserOpen(false);
-    setDownloadFeedback(null);
     setArchiveError("");
     setPreviewOpen(false);
     setError("");
     setJobFetchWarning("");
-    setStreamOutput("");
     setStreamPhase("starting");
-    setLastGenerateDurationMs(null);
-    setJobCheckOpen(false);
-    setJobChecking(false);
-    setJobCheckOutput("");
-    setJobCheckError("");
     setResumeScore(null);
     setScoreError("");
     setRegenerateNotice("");
@@ -513,9 +494,17 @@ export default function ResumeGenerator({
     setResumeFileBaseName("");
     setResumeNameTouched(false);
     keywordsCacheKeyRef.current = null;
-    onWizardStepChange?.(1);
-    onResetBoard?.();
   }
+
+  const hasClearableContent =
+    !!form.jobLink.trim() ||
+    !!form.jobTitle.trim() ||
+    !!form.companyName.trim() ||
+    !!form.jobDescription.trim() ||
+    !!content ||
+    step !== "form" ||
+    !!docxBase64 ||
+    !!pdfBase64;
 
   const targetJobLabel = `${form.jobTitle.trim()} at ${form.companyName.trim()}`;
 
@@ -525,20 +514,26 @@ export default function ResumeGenerator({
   useEffect(() => {
     if (!onFabActionsChange) return;
 
+    const hasDraft = Boolean(content);
+    if (!hasDraft) {
+      onFabActionsChange(null);
+      return;
+    }
+
     onFabActionsChange({
       showClear: true,
-      clearDisabled: generating || applying || importingJob,
+      clearDisabled: generating || applying || !hasClearableContent,
       onClear: handleClear,
-      showChat: Boolean(content),
-      chatDisabled: !content,
+      showChat: true,
+      chatDisabled: false,
       onOpenChat: () => setResumeChatOpen(true),
     });
   }, [
     onFabActionsChange,
     content,
+    hasClearableContent,
     generating,
     applying,
-    importingJob,
   ]); // eslint-disable-line react-hooks/exhaustive-deps -- handleClear reads latest state
 
   useEffect(() => {
@@ -1232,73 +1227,17 @@ export default function ResumeGenerator({
 
   return (
     <>
-      <div className="relative grid grid-cols-1 items-stretch gap-5 rounded-[2rem] bg-gradient-to-br from-sky-200/25 via-white/10 to-fuchsia-200/30 p-1 dark:from-sky-500/10 dark:via-transparent dark:to-fuchsia-500/15 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="min-w-0 rounded-[1.75rem] border border-white/60 bg-gradient-to-br from-cyan-100/55 via-white/40 to-sky-200/35 p-5 shadow-[0_24px_60px_-28px_rgba(14,165,233,0.55)] backdrop-blur-xl dark:border-white/10 dark:from-cyan-400/15 dark:via-slate-900/45 dark:to-sky-500/15 sm:p-6">
-          <div className="mb-5 flex items-start justify-between gap-3">
-          {leading ? (
-            <div
-              role="tablist"
-              aria-label="Resume input"
-              className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl border border-white/50 bg-white/35 p-1 shadow-inner backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={leftPanelTab === "details"}
-                onClick={() => setLeftPanelTab("details")}
-                className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                  leftPanelTab === "details"
-                    ? "bg-gradient-to-r from-cyan-500/90 to-sky-500/80 text-white shadow-md shadow-cyan-500/25"
-                    : "text-slate-600 hover:bg-white/50 dark:text-slate-300 dark:hover:bg-white/10"
-                }`}
-              >
-                Target job details
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={leftPanelTab === "oneshot"}
-                onClick={() => setLeftPanelTab("oneshot")}
-                className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                  leftPanelTab === "oneshot"
-                    ? "bg-gradient-to-r from-cyan-500/90 to-sky-500/80 text-white shadow-md shadow-cyan-500/25"
-                    : "text-slate-600 hover:bg-white/50 dark:text-slate-300 dark:hover:bg-white/10"
-                }`}
-              >
-                One-shot · Job link → PDF
-              </button>
-            </div>
-          ) : (
-            <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Target job details</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Tell the AI what role you&apos;re applying for</p>
-            </div>
-          )}
-            <button
-              type="button"
-              onClick={handleClear}
-              disabled={generating || applying || importingJob}
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-md transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/15"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-              Clear
-            </button>
+      {/* Step 2: Job details */}
+      <div className={`transition-all duration-300 ${showReview ? "mb-8" : ""}`}>
+        <div className="flex items-center gap-3 mb-5">
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 text-sm font-bold">2</span>
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Target job details</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Tell the AI what role you&apos;re applying for</p>
           </div>
+        </div>
 
-          {leading ? (
-            <div className={leftPanelTab === "oneshot" ? "" : "hidden"}>{leading}</div>
-          ) : null}
-
-          <div className={leading && leftPanelTab !== "details" ? "hidden" : ""}>
-            {leading ? (
-              <p className="mb-5 text-sm text-cyan-900/70 dark:text-cyan-100/70">
-                Tell the AI what role you&apos;re applying for, then generate from the center.
-              </p>
-            ) : null}
-
-        <form id="new-resume-target-form" onSubmit={handleGenerate} className="space-y-4">
+        <form onSubmit={handleGenerate} className="space-y-4">
           <div>
             <label htmlFor="jobLink" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Job link
@@ -1496,6 +1435,35 @@ export default function ResumeGenerator({
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-3">
             <button
+              type="submit"
+              disabled={generating || applying || !canGenerate}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-tomato-600 to-sun-400 hover:from-tomato-500 hover:to-sun-300 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-orange-500/25 hover:shadow-blue-500/30 hover:-translate-y-px"
+            >
+              {generating ? (
+                <>
+                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Generating draft…
+                </>
+              ) : content ? (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Generate new draft
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Generate AI draft
+                </>
+              )}
+            </button>
+            <button
               type="button"
               onClick={() => void runJobCheck()}
               disabled={generating || applying || jobChecking || !canJobCheck}
@@ -1518,10 +1486,11 @@ export default function ResumeGenerator({
                 </>
               )}
             </button>
-            <button
+            {!showReview ? (
+              <button
                 type="button"
                 onClick={handleClear}
-                disabled={generating || applying || importingJob}
+                disabled={generating || applying || !hasClearableContent}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-white/[0.03] hover:bg-slate-50 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 font-semibold px-6 py-3.5 rounded-xl transition-all"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1529,40 +1498,10 @@ export default function ResumeGenerator({
                 </svg>
                 Clear
               </button>
+            ) : null}
           </div>
         </form>
-          </div>
-        </div>
-
-        <div className="pointer-events-none relative z-10 flex items-center justify-center self-stretch py-3">
-          <span
-            className="pointer-events-none absolute bottom-10 left-1/2 top-10 hidden w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-orange-300/80 to-transparent dark:via-orange-400/40 lg:block"
-            aria-hidden
-          />
-          <button
-            type="submit"
-            form="new-resume-target-form"
-            disabled={generating || applying || !canGenerate}
-            className="pointer-events-auto group relative flex h-32 w-32 flex-col items-center justify-center gap-1.5 rounded-full border border-white/70 bg-gradient-to-br from-amber-200/90 via-orange-500/90 to-rose-500/90 text-white shadow-[0_18px_50px_-12px_rgba(244,63,94,0.7)] backdrop-blur-md transition duration-200 hover:scale-105 hover:shadow-[0_22px_60px_-10px_rgba(244,63,94,0.85)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 dark:border-white/20"
-          >
-            <span className="pointer-events-none absolute inset-1 rounded-full bg-gradient-to-b from-white/40 to-transparent" aria-hidden />
-            {generating ? (
-              <svg className="relative h-6 w-6 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            ) : (
-              <svg className="relative h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            )}
-            <span className="relative px-3 text-center text-[13px] font-semibold leading-tight tracking-wide">
-              {generating ? "Working" : content ? "New draft" : "Generate"}
-            </span>
-          </button>
-        </div>
-
-        <div className="min-w-0 rounded-[1.75rem] border border-white/60 bg-gradient-to-br from-fuchsia-100/50 via-white/35 to-violet-200/45 p-5 shadow-[0_24px_60px_-28px_rgba(168,85,247,0.55)] backdrop-blur-xl dark:border-white/10 dark:from-fuchsia-500/15 dark:via-slate-900/45 dark:to-violet-500/20 sm:p-6">
+      </div>
 
       {error && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3">
@@ -1584,7 +1523,7 @@ export default function ResumeGenerator({
 
       {/* Step 3: Raw stream + structured review */}
       {showReview && (
-        <div ref={reviewRef}>
+        <div ref={reviewRef} className="pt-8 border-t border-slate-200 dark:border-white/[0.06]">
           {step === "done" && docxBase64 && (
             <div
               ref={successBannerRef}
@@ -1690,7 +1629,7 @@ export default function ResumeGenerator({
                 </h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   {generating
-                    ? "Live stream while the draft is written"
+                    ? "Raw stream fills first — structured fields appear when complete"
                     : lastGenerateDurationMs != null
                       ? `Review every field, then apply to your template · generated in ${formatElapsedMs(lastGenerateDurationMs)}`
                       : "Review every field, then apply to your template"}
@@ -1735,15 +1674,15 @@ export default function ResumeGenerator({
             </div>
           </div>
 
-          {generating ? (
+          {(generating || streamOutput) && (
             <div className="mb-6">
               <ResumeRawAiTextarea
                 value={streamOutput}
-                streaming
+                streaming={generating}
                 model={claudeModel}
               />
             </div>
-          ) : null}
+          )}
 
           {RESUME_SCORE_SYSTEM_ENABLED && atsModalOpen ? (
             <div className="rounded-2xl border border-dashed border-violet-500/25 bg-violet-500/[0.04] px-5 py-8 text-center">
@@ -1788,19 +1727,23 @@ export default function ResumeGenerator({
                 setRegenerateBaselineScore(null);
               }}
             />
+          ) : generating ? (
+            <div className="rounded-2xl border border-dashed border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] px-6 py-8 text-center">
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+                Title, summary, skillsets, and experience will fill here automatically once the raw JSON stream finishes.
+              </p>
+            </div>
           ) : null}
         </div>
       )}
 
       {!showReview && !generating && (
-        <div className="flex min-h-[18rem] items-center justify-center rounded-3xl border border-white/50 bg-white/30 px-6 py-12 text-center shadow-inner backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
-          <p className="mx-auto max-w-md text-sm leading-relaxed text-violet-950/70 dark:text-violet-100/80">
-            Generate to stream the draft here. When it finishes, title, summary, skillsets, experience, and resume name open as separate sections.
+        <div className="mt-8 rounded-2xl border border-dashed border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] px-6 py-10 text-center">
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+            After you generate, step 3 opens here — edit title, summary, skills, and experience before anything is written to your file.
           </p>
         </div>
       )}
-        </div>
-      </div>
 
       {RESUME_SCORE_SYSTEM_ENABLED && (
         <ResumeAtsScoreModal
