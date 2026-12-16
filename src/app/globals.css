@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-sans: Cambria, "Cambria Math", serif;
     --surface-page: 255 251 245;
     --surface-elevated: 255 255 255;
     --text-primary: 28 25 23;
@@ -26,14 +26,31 @@
     --accent-soft: 67 20 7;
   }
 
+  html,
+  body {
+    font-family: Cambria, "Cambria Math", serif;
+  }
+
+  button,
+  input,
+  textarea,
+  select,
+  optgroup,
+  label,
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: inherit;
+  }
+
   html {
     scroll-behavior: smooth;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply font-sans antialiased;
+    @apply antialiased;
     font-size: 17px;
     line-height: 1.6;
     letter-spacing: -0.011em;
@@ -116,7 +133,7 @@
 
 .docx-preview-canvas {
   color: #000000;
-  font-family: "Times New Roman", Times, serif;
+  font-family: Cambria, "Cambria Math", serif;
   line-height: normal;
   text-align: left;
 }

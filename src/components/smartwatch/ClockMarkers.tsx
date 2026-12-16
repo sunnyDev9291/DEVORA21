@@ -45,7 +45,7 @@ export default function ClockMarkers() {
               fill="rgba(248,250,252,0.92)"
               fontSize={num === 12 ? 11 : 10}
               fontWeight={600}
-              fontFamily="system-ui, sans-serif"
+              fontFamily='Cambria, "Cambria Math", serif'
             >
               {num}
             </text>
