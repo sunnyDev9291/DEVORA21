@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
+// Self-hosted — same Netlify next/font/google breakage risk as root layout.
+import "@fontsource/syne/600.css";
+import "@fontsource/syne/700.css";
+import "@fontsource/syne/800.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import SuperAdminErrorBoundary from "@/components/super-admin/SuperAdminErrorBoundary";
 import "./super-admin.css";
 

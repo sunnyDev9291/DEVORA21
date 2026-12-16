@@ -26,9 +26,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Cambria", '"Cambria Math"', "serif"],
-        display: ["Cambria", '"Cambria Math"', "serif"],
-        mono: ["Cambria", '"Cambria Math"', "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       colors: {
         navy: {

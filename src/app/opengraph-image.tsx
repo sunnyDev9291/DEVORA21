@@ -17,7 +17,7 @@ export default async function Image() {
           justifyContent: "space-between",
           background: "linear-gradient(135deg, #020617 0%, #0f172a 45%, #1e1b4b 100%)",
           padding: "64px 72px",
-          fontFamily: 'Cambria, "Cambria Math", serif',
+          fontFamily: "system-ui, sans-serif",
         }}
       >
         <div

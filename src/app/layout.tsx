@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
+// Self-hosted fonts — avoid next/font/google build failures when Google returns
+// extensionless /l/font?kit= URLs (Next.js loader TypeError on Netlify/CI).
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
