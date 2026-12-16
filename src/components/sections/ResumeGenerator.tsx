@@ -1534,7 +1534,7 @@ export default function ResumeGenerator({
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center justify-center self-stretch py-3">
+        <div className="pointer-events-none relative z-10 flex items-center justify-center self-stretch py-3">
           <span
             className="pointer-events-none absolute bottom-10 left-1/2 top-10 hidden w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-orange-300/80 to-transparent dark:via-orange-400/40 lg:block"
             aria-hidden
@@ -1543,7 +1543,7 @@ export default function ResumeGenerator({
             type="submit"
             form="new-resume-target-form"
             disabled={generating || applying || !canGenerate}
-            className="group relative flex h-32 w-32 flex-col items-center justify-center gap-1.5 rounded-full border border-white/70 bg-gradient-to-br from-amber-200/90 via-orange-500/90 to-rose-500/90 text-white shadow-[0_18px_50px_-12px_rgba(244,63,94,0.7)] backdrop-blur-md transition duration-200 hover:scale-105 hover:shadow-[0_22px_60px_-10px_rgba(244,63,94,0.85)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 dark:border-white/20"
+            className="pointer-events-auto group relative flex h-32 w-32 flex-col items-center justify-center gap-1.5 rounded-full border border-white/70 bg-gradient-to-br from-amber-200/90 via-orange-500/90 to-rose-500/90 text-white shadow-[0_18px_50px_-12px_rgba(244,63,94,0.7)] backdrop-blur-md transition duration-200 hover:scale-105 hover:shadow-[0_22px_60px_-10px_rgba(244,63,94,0.85)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 dark:border-white/20"
           >
             <span className="pointer-events-none absolute inset-1 rounded-full bg-gradient-to-b from-white/40 to-transparent" aria-hidden />
             {generating ? (
