@@ -28,6 +28,8 @@ export async function POST(req: Request) {
       customPrompt: prep.mergeContext.customPrompt,
       jobTitle: prep.jobTitle,
       jobDescription: prep.jobDescription,
+      companyName: prep.companyName,
+      jobUrl: prep.jobUrl,
       templateId: prep.templateId,
       task: prep.task,
       skipEnglishTeamGate: true,

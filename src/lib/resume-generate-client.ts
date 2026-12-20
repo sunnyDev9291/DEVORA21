@@ -66,6 +66,15 @@ export async function generateResume(
   const jobTitle = typeof body.jobTitle === "string" ? body.jobTitle.trim() : "";
   const jobDescription =
     typeof body.jobDescription === "string" ? body.jobDescription.trim() : "";
+  const companyName =
+    (typeof body.companyName === "string" && body.companyName.trim()) ||
+    (typeof body.company_name === "string" && body.company_name.trim()) ||
+    "";
+  const jobUrl =
+    (typeof body.jobUrl === "string" && body.jobUrl.trim()) ||
+    (typeof body.job_url === "string" && body.job_url.trim()) ||
+    (typeof body.jobLink === "string" && body.jobLink.trim()) ||
+    "";
   const customPrompt =
     typeof body.customPrompt === "string" ? body.customPrompt.trim() : "";
   const templateId =
@@ -86,6 +95,10 @@ export async function generateResume(
 
   if (!jobTitle && !jobDescription) {
     throw new Error("Job title or job description is required for resume generation.");
+  }
+
+  if (!companyName) {
+    throw new Error("Company name is required for resume generation.");
   }
 
   const prepRes = await fetch("/api/resume/generate/start", {
@@ -131,6 +144,8 @@ export async function generateResume(
       customPrompt: customPrompt || undefined,
       jobTitle,
       jobDescription,
+      companyName,
+      jobUrl,
       templateId: resolvedTemplateId || undefined,
       task: task || prep.task || undefined,
       model: model || undefined,

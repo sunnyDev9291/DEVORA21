@@ -12,6 +12,10 @@ export interface ResumeGenerateRequest {
   jobTitle?: string;
   companyName?: string;
   jobDescription?: string;
+  /** Job posting URL from the resume form (`jobLink`) or API aliases. */
+  jobUrl?: string;
+  job_url?: string;
+  jobLink?: string;
   customPrompt?: string;
   templateName?: string;
   templateBase64?: string;
@@ -47,6 +51,8 @@ export interface ResumeGeneratePrep {
   templateId?: string;
   jobTitle: string;
   jobDescription: string;
+  companyName: string;
+  jobUrl: string;
   /** Always empty in resume mode — backend ignores FE messages and builds the prompt. */
   messages: Array<{ role: "system" | "user"; content: string }>;
   mergeContext: ResumeMergeContext;
@@ -96,6 +102,8 @@ export async function prepareResumeGeneration(
   const jobTitle = body.jobTitle?.trim() ?? "";
   const companyName = body.companyName?.trim() ?? "";
   const jobDescription = body.jobDescription?.trim() ?? "";
+  const jobUrl =
+    body.jobUrl?.trim() || body.job_url?.trim() || body.jobLink?.trim() || "";
   const customPrompt = body.customPrompt?.trim() ?? "";
   const previousContent = body.previousContent;
   const templateId = body.templateId?.trim() || undefined;
@@ -130,6 +138,8 @@ export async function prepareResumeGeneration(
     templateId,
     jobTitle,
     jobDescription,
+    companyName,
+    jobUrl,
     messages: [],
     mergeContext,
     userId: body.userId?.trim() || undefined,

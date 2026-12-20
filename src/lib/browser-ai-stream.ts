@@ -35,6 +35,10 @@ export type BrowserAiStreamOptions = {
   /** Required by backend English-team gate (always send; at least one non-empty). */
   jobTitle?: string;
   jobDescription?: string;
+  /** Posted company name. Sent on every resume AI stream. */
+  companyName?: string;
+  /** Job posting URL. Sent on every resume AI stream when the form has a link. */
+  jobUrl?: string;
   /** Active resume template — backend builds prompt from stored DOCX structure. */
   templateId?: string;
   /** Optional one-shot improve task; backend may fold into its prompt. */
@@ -108,13 +112,19 @@ function isMissingJobContextError(message: string): boolean {
   );
 }
 
-function resolveJobContext(options: Pick<BrowserAiStreamOptions, "jobTitle" | "jobDescription">): {
+function resolveJobContext(
+  options: Pick<BrowserAiStreamOptions, "jobTitle" | "jobDescription" | "companyName" | "jobUrl">
+): {
   jobTitle: string;
   jobDescription: string;
+  companyName: string;
+  jobUrl: string;
 } {
   return {
     jobTitle: options.jobTitle?.trim() ?? "",
     jobDescription: options.jobDescription?.trim() ?? "",
+    companyName: options.companyName?.trim() ?? "",
+    jobUrl: options.jobUrl?.trim() ?? "",
   };
 }
 
@@ -128,7 +138,7 @@ function buildAiStreamBody(
   options: BrowserAiStreamOptions
 ): Record<string, unknown> {
   const userId = options.userId?.trim() || "";
-  const { jobTitle, jobDescription } = resolveJobContext(options);
+  const { jobTitle, jobDescription, companyName, jobUrl } = resolveJobContext(options);
   const customPrompt = options.customPrompt?.trim() || "";
   const templateId = options.templateId?.trim() || "";
   const task = options.task?.trim() || "";
@@ -142,6 +152,11 @@ function buildAiStreamBody(
     jobDescription,
     job_title: jobTitle,
     job_description: jobDescription,
+    companyName,
+    company_name: companyName,
+    jobUrl,
+    job_url: jobUrl,
+    jobLink: jobUrl,
     messages,
     maxTokens,
     jsonObject: options.jsonObject === true,
@@ -172,8 +187,14 @@ function buildAiStreamBody(
 }
 
 /** Query-string backup when gateways strip unknown JSON fields on the stream route. */
-function withJobContextQuery(url: string, jobTitle: string, jobDescription: string): string {
-  if (!jobTitle && !jobDescription) return url;
+function withJobContextQuery(
+  url: string,
+  jobTitle: string,
+  jobDescription: string,
+  companyName = "",
+  jobUrl = ""
+): string {
+  if (!jobTitle && !jobDescription && !companyName && !jobUrl) return url;
   const params = new URLSearchParams();
   if (jobTitle) {
     params.set("jobTitle", jobTitle);
@@ -186,6 +207,15 @@ function withJobContextQuery(url: string, jobTitle: string, jobDescription: stri
         : jobDescription;
     params.set("jobDescription", clipped);
     params.set("job_description", clipped);
+  }
+  if (companyName) {
+    params.set("companyName", companyName);
+    params.set("company_name", companyName);
+  }
+  if (jobUrl && jobUrl.length <= 1500) {
+    params.set("jobUrl", jobUrl);
+    params.set("job_url", jobUrl);
+    params.set("jobLink", jobUrl);
   }
   const query = params.toString();
   return query ? `${url}?${query}` : url;
@@ -230,7 +260,7 @@ async function fetchDirectAiStream(
   options: BrowserAiStreamOptions
 ): Promise<Response> {
   const authToken = options.authToken.trim();
-  const { jobTitle, jobDescription } = resolveJobContext(options);
+  const { jobTitle, jobDescription, companyName, jobUrl } = resolveJobContext(options);
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -241,7 +271,9 @@ async function fetchDirectAiStream(
   const url = withJobContextQuery(
     `${API_BASE_URL}/ai/chat/completions/stream`,
     jobTitle,
-    jobDescription
+    jobDescription,
+    companyName,
+    jobUrl
   );
 
   // Prefer cookies on the same-origin /backend proxy (or localhost API).
@@ -261,7 +293,7 @@ async function fetchBffAiStream(
   options: BrowserAiStreamOptions
 ): Promise<Response> {
   const authToken = options.authToken.trim();
-  const { jobTitle, jobDescription } = resolveJobContext(options);
+  resolveJobContext(options);
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "text/plain",
@@ -298,7 +330,7 @@ export async function* iterateBrowserAiStream(
 
   const userId = options.userId?.trim() || "";
   const usingUserKey = isUserApiKey(authToken);
-  const { jobTitle, jobDescription } = resolveJobContext(options);
+  const { jobTitle, jobDescription, companyName, jobUrl } = resolveJobContext(options);
 
   if (!usingUserKey && !userId) {
     throw new Error(
@@ -310,12 +342,18 @@ export async function* iterateBrowserAiStream(
     throw new Error("Job title or job description is required for resume generation.");
   }
 
+  if ((options.jsonObject ?? false) && !companyName) {
+    throw new Error("Company name is required for resume generation.");
+  }
+
   const streamOptions: BrowserAiStreamOptions = {
     ...options,
     authToken,
     userId,
     jobTitle,
     jobDescription,
+    companyName,
+    jobUrl,
     templateId: options.templateId?.trim() || undefined,
     task: options.task?.trim() || undefined,
   };

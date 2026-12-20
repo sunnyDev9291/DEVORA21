@@ -19,6 +19,8 @@ export type AiCompletionOptions = {
   /** Required by backend English-team gate on resume (jsonObject) generations. */
   jobTitle?: string;
   jobDescription?: string;
+  companyName?: string;
+  jobUrl?: string;
   /** Active template — backend builds resume prompt from stored DOCX structure. */
   templateId?: string;
   /** Optional improve task for resume regenerate. */
@@ -66,12 +68,19 @@ function buildAiBody(
 ): Record<string, unknown> {
   const jobTitle = options?.jobTitle?.trim() ?? "";
   const jobDescription = options?.jobDescription?.trim() ?? "";
+  const companyName = options?.companyName?.trim() ?? "";
+  const jobUrl = options?.jobUrl?.trim() ?? "";
   // Job fields first + snake_case aliases for the English-team resume gate.
   const body: Record<string, unknown> = {
     jobTitle,
     jobDescription,
     job_title: jobTitle,
     job_description: jobDescription,
+    companyName,
+    company_name: companyName,
+    jobUrl,
+    job_url: jobUrl,
+    jobLink: jobUrl,
     messages,
     maxTokens: options?.maxTokens ?? maxTokens,
     // Literal boolean only — string "true" breaks resume mode ("messages is required").
@@ -195,6 +204,8 @@ export async function* iterateAiChatStream(
 
   const jobTitle = options?.jobTitle?.trim() ?? "";
   const jobDescription = options?.jobDescription?.trim() ?? "";
+  const companyName = options?.companyName?.trim() ?? "";
+  const jobUrl = options?.jobUrl?.trim() ?? "";
   const query = new URLSearchParams();
   if (jobTitle) {
     query.set("jobTitle", jobTitle);
@@ -205,6 +216,15 @@ export async function* iterateAiChatStream(
       jobDescription.length > 2500 ? jobDescription.slice(0, 2500) : jobDescription;
     query.set("jobDescription", clipped);
     query.set("job_description", clipped);
+  }
+  if (companyName) {
+    query.set("companyName", companyName);
+    query.set("company_name", companyName);
+  }
+  if (jobUrl && jobUrl.length <= 1500) {
+    query.set("jobUrl", jobUrl);
+    query.set("job_url", jobUrl);
+    query.set("jobLink", jobUrl);
   }
   const querySuffix = query.toString() ? `?${query.toString()}` : "";
 

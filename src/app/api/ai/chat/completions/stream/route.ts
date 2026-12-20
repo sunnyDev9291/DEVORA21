@@ -17,6 +17,11 @@ type StreamBody = {
   jobDescription?: string;
   job_title?: string;
   job_description?: string;
+  companyName?: string;
+  company_name?: string;
+  jobUrl?: string;
+  job_url?: string;
+  jobLink?: string;
   skipEnglishTeamGate?: boolean;
   skip_english_team_gate?: boolean;
 };
@@ -117,6 +122,15 @@ export async function POST(req: Request) {
     (typeof body.jobDescription === "string" && body.jobDescription.trim()) ||
     (typeof body.job_description === "string" && body.job_description.trim()) ||
     "";
+  const companyName =
+    (typeof body.companyName === "string" && body.companyName.trim()) ||
+    (typeof body.company_name === "string" && body.company_name.trim()) ||
+    "";
+  const jobUrl =
+    (typeof body.jobUrl === "string" && body.jobUrl.trim()) ||
+    (typeof body.job_url === "string" && body.job_url.trim()) ||
+    (typeof body.jobLink === "string" && body.jobLink.trim()) ||
+    "";
 
   const skipEnglishTeamGate = Boolean(
     body.skipEnglishTeamGate || body.skip_english_team_gate
@@ -135,6 +149,11 @@ export async function POST(req: Request) {
     jobDescription,
     job_title: jobTitle,
     job_description: jobDescription,
+    companyName,
+    company_name: companyName,
+    jobUrl,
+    job_url: jobUrl,
+    jobLink: jobUrl,
     messages,
     maxTokens: typeof body.maxTokens === "number" ? body.maxTokens : 4096,
     jsonObject: Boolean(body.jsonObject),
@@ -165,6 +184,15 @@ export async function POST(req: Request) {
       jobDescription.length > 2500 ? jobDescription.slice(0, 2500) : jobDescription;
     query.set("jobDescription", clipped);
     query.set("job_description", clipped);
+  }
+  if (companyName) {
+    query.set("companyName", companyName);
+    query.set("company_name", companyName);
+  }
+  if (jobUrl && jobUrl.length <= 1500) {
+    query.set("jobUrl", jobUrl);
+    query.set("job_url", jobUrl);
+    query.set("jobLink", jobUrl);
   }
   const querySuffix = query.toString() ? `?${query.toString()}` : "";
 
