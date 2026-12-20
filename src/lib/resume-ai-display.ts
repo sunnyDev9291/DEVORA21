@@ -96,7 +96,17 @@ function formatExperiences(value: unknown): string {
     .join("\n\n");
 }
 
-const SECTION_ORDER = ["title", "summary", "experiences", "skills", "fileName", "layout"] as const;
+const SECTION_ORDER = [
+  "business domain",
+  "businessDomain",
+  "business_domain",
+  "title",
+  "summary",
+  "experiences",
+  "skills",
+  "fileName",
+  "layout",
+] as const;
 
 /** Build key/value display sections from streamed or complete resume JSON. */
 export function parseResumeAiDisplaySections(raw: string): ResumeAiDisplaySection[] | null {
@@ -133,6 +143,34 @@ export function parseResumeAiDisplaySections(raw: string): ResumeAiDisplaySectio
       continue;
     }
 
+    if (
+      (key === "business domain" || key === "businessDomain" || key === "business_domain") &&
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value)
+    ) {
+      const domain = value as Record<string, unknown>;
+      const lines: string[] = [];
+      const fields: Array<[string, string]> = [
+        ["hiring_company", "Hiring company"],
+        ["end_client", "End client"],
+        ["primary_business_domain", "Primary business domain"],
+        ["specific_subdomain", "Specific subdomain"],
+        ["confidence", "Confidence"],
+        ["reasoning", "Reasoning"],
+      ];
+      for (const [field, label] of fields) {
+        const text = typeof domain[field] === "string" ? domain[field].trim() : "";
+        if (text) lines.push(`${label}: ${text}`);
+      }
+      if (Array.isArray(domain.sources)) {
+        const sources = domain.sources.map((item) => String(item ?? "").trim()).filter(Boolean);
+        if (sources.length) lines.push(`Sources: ${sources.join("; ")}`);
+      }
+      if (lines.length) sections.push({ key: "business domain", value: lines.join("\n") });
+      continue;
+    }
+
     if (key === "skills" && value && typeof value === "object" && !Array.isArray(value)) {
       const lines = Object.entries(value as Record<string, unknown>).map(([category, items]) => {
         const list = Array.isArray(items)
@@ -153,6 +191,12 @@ export function parseResumeAiDisplaySections(raw: string): ResumeAiDisplaySectio
 
   for (const [key, value] of Object.entries(parsed)) {
     if (seen.has(key) || value == null || value === "") continue;
+    if (
+      (key === "business domain" || key === "businessDomain" || key === "business_domain") &&
+      (seen.has("business domain") || seen.has("businessDomain") || seen.has("business_domain"))
+    ) {
+      continue;
+    }
     if (typeof value === "string") {
       sections.push({ key, value });
     } else if (Array.isArray(value)) {

@@ -11,6 +11,10 @@ import {
   parseEnglishTeamRequired,
 } from "@/lib/english-team-gate";
 import { pickStoredJobUrl, pickStoredPlatform } from "@/lib/resume-job-url";
+import {
+  pickResumeBusinessDomain,
+  type ResumeBusinessDomain,
+} from "@/lib/resume-business-domain";
 import { isResumeSkillsEmpty, normalizeResumeSkills } from "@/lib/resume-skills";
 import type { GeneratedResumeContent, ResumeExperience } from "@/lib/resume-types";
 
@@ -45,6 +49,8 @@ export type ResumeFromJobResult = {
   /** API-derived from the posting URL; read-only. */
   platform?: string;
   content?: GeneratedResumeContent;
+  /** Present on done payloads as result["business domain"]. Display-only. */
+  businessDomain?: ResumeBusinessDomain;
 };
 
 export type ResumeFromJobJob = {
@@ -67,6 +73,7 @@ export type ResumeFromJobJob = {
   workWithEnglishTeam?: boolean;
   content?: GeneratedResumeContent;
   result?: ResumeFromJobResult;
+  businessDomain?: ResumeBusinessDomain;
 };
 
 const DEFAULT_STEPS: ResumeFromJobStep[] = [
@@ -175,6 +182,7 @@ export function parseGeneratedResumeContent(raw: unknown): GeneratedResumeConten
   const skills = normalizeResumeSkills(row.skills);
   const experiences = parseExperiences(row.experiences);
   if (!title || !summary || isResumeSkillsEmpty(skills) || !experiences) return undefined;
+  const businessDomain = pickResumeBusinessDomain(row);
   return {
     title,
     summary,
@@ -183,7 +191,26 @@ export function parseGeneratedResumeContent(raw: unknown): GeneratedResumeConten
     ...(typeof row.fileName === "string" && row.fileName.trim()
       ? { fileName: row.fileName.trim() }
       : {}),
+    ...(businessDomain ? { businessDomain } : {}),
   };
+}
+
+function pickBusinessDomain(
+  ...sources: unknown[]
+): ResumeBusinessDomain | undefined {
+  for (const source of sources) {
+    const parsed = pickResumeBusinessDomain(source);
+    if (parsed) return parsed;
+    if (source && typeof source === "object" && !Array.isArray(source)) {
+      const row = source as Record<string, unknown>;
+      const nested =
+        pickResumeBusinessDomain(row.content) ||
+        pickResumeBusinessDomain(row.resumeContent) ||
+        pickResumeBusinessDomain(row.result);
+      if (nested) return nested;
+    }
+  }
+  return undefined;
 }
 
 function pickContent(row: Record<string, unknown>): GeneratedResumeContent | undefined {
@@ -228,10 +255,21 @@ function parseResultMeta(raw: unknown): Omit<ResumeFromJobResult, "pdfBase64"> |
   const warning = typeof row.warning === "string" && row.warning.trim() ? row.warning.trim() : undefined;
   const jobDescription = pickJobDescription(row);
   const content = pickContent(row);
+  const businessDomain = pickBusinessDomain(row, content);
 
   const jobUrl = pickStoredJobUrl(row);
   const platform = pickStoredPlatform(row);
-  if (!id && !jobTitle && !companyName && !resumeName && !content && !jobDescription) return undefined;
+  if (
+    !id &&
+    !jobTitle &&
+    !companyName &&
+    !resumeName &&
+    !content &&
+    !jobDescription &&
+    !businessDomain
+  ) {
+    return undefined;
+  }
   return {
     id,
     jobTitle,
@@ -243,6 +281,7 @@ function parseResultMeta(raw: unknown): Omit<ResumeFromJobResult, "pdfBase64"> |
     jobUrl,
     platform,
     content,
+    businessDomain,
   };
 }
 
@@ -266,6 +305,7 @@ function buildResult(row: Record<string, unknown>, pdfBase64: string): ResumeFro
     jobUrl: pickStoredJobUrl(row),
     platform: pickStoredPlatform(row),
     content: pickContent(row),
+    businessDomain: pickBusinessDomain(row),
   };
 }
 
@@ -306,6 +346,8 @@ function parseJob(data: Record<string, unknown>, fallbackJobId = ""): ResumeFrom
       ? pickContent(data.result as Record<string, unknown>)
       : undefined) ||
     result?.content;
+  const businessDomain =
+    pickBusinessDomain(data.result, data, content, result) || result?.businessDomain;
   const jobDescription =
     pickJobDescription(data) ||
     (data.result && typeof data.result === "object"
@@ -332,11 +374,13 @@ function parseJob(data: Record<string, unknown>, fallbackJobId = ""): ResumeFrom
     workWithEnglishTeam:
       typeof data.workWithEnglishTeam === "boolean" ? data.workWithEnglishTeam : undefined,
     content,
+    businessDomain,
     result: result
       ? {
           ...result,
           content: result.content ?? content,
           jobDescription: result.jobDescription ?? jobDescription,
+          businessDomain: result.businessDomain ?? businessDomain,
         }
       : undefined,
   };
@@ -407,6 +451,11 @@ export async function resolveResumeFromJobResult(
     warning: meta?.warning ?? job.warning,
     jobDescription: meta?.jobDescription ?? job.jobDescription,
     content: meta?.content ?? job.content ?? job.result?.content,
+    businessDomain:
+      job.result?.businessDomain ??
+      job.businessDomain ??
+      meta?.businessDomain ??
+      job.content?.businessDomain,
   };
 }
 

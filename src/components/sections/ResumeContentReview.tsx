@@ -22,6 +22,7 @@ import {
   type ResumeTemplateStructureJob,
 } from "@/lib/resume-template-structure";
 import MarkdownBoldTextarea from "@/components/ui/MarkdownBoldTextarea";
+import ResumeBusinessDomainSection from "@/components/ui/ResumeBusinessDomainSection";
 import ResumeRegenerateDiffPanel from "@/components/ui/ResumeRegenerateDiffPanel";
 import type { FeedbackResolution, ResumeFieldChange } from "@/lib/resume-content-diff";
 
@@ -350,6 +351,12 @@ export default function ResumeContentReview({
             </div>
           </div>
         </div>
+
+        {content.businessDomain ? (
+          <div className={embedded ? "" : "lg:col-span-2"}>
+            <ResumeBusinessDomainSection domain={content.businessDomain} />
+          </div>
+        ) : null}
 
         <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] p-5">
           <label htmlFor="resume-title" className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white mb-2">

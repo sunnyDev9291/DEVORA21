@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import JobCheckBoard from "@/components/ui/JobCheckBoard";
 import ResumeFromJobProgress from "@/components/ui/ResumeFromJobProgress";
+import ResumeBusinessDomainSection from "@/components/ui/ResumeBusinessDomainSection";
 import { ApiError, getApiErrorMessage } from "@/lib/auth-api";
 import {
   getResumeFromJobStatus,
@@ -548,6 +549,10 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
           />
         </div>
       ) : null}
+
+      <ResumeBusinessDomainSection
+        domain={result?.businessDomain ?? job?.businessDomain ?? result?.content?.businessDomain}
+      />
 
       {result?.pdfBase64 ? (
         <div className="space-y-2">

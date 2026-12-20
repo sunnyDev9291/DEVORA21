@@ -1,3 +1,7 @@
+import type { ResumeBusinessDomain } from "@/lib/resume-business-domain";
+
+export type { ResumeBusinessDomain };
+
 export type ResumeProject = {
   name: string;
   businessChallenge: string;
@@ -47,6 +51,11 @@ export type GeneratedResumeContent = {
   experiences: ResumeExperience[];
   /** Optional education block for style-slot backends (degree / university / period). */
   education?: ResumeEducation;
+  /**
+   * Hiring / client / domain analysis from generation JSON.
+   * Display-only — not filled onto the resume document.
+   */
+  businessDomain?: ResumeBusinessDomain;
 };
 
 export type ResumeGenerateResponse = {

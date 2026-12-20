@@ -2,6 +2,7 @@ import { DEFAULT_CLAUDE_MODEL } from "@/lib/claude-models";
 import { applyResumeContentPostProcess } from "@/lib/resume-content-postprocess";
 import { buildTemplateSkillsPromptBlock } from "@/lib/resume-skills-style";
 import { isProjectLayout, normalizeResumeExperience, normalizeResumeProject } from "@/lib/resume-experience-utils";
+import { pickResumeBusinessDomain } from "@/lib/resume-business-domain";
 import {
   isResumeSkillsEmpty,
   normalizeResumeSkills,
@@ -280,6 +281,9 @@ type LooseResumeJson = {
   jobTitle?: unknown;
   professionalSummary?: unknown;
   skillsets?: unknown;
+  "business domain"?: unknown;
+  businessDomain?: unknown;
+  business_domain?: unknown;
 };
 
 function coerceExperienceEntry(raw: unknown): {
@@ -334,6 +338,7 @@ function coerceResumePayload(parsed: unknown): GeneratedResumeContent | null {
   const summary = String(obj.summary ?? obj.professionalSummary ?? "").trim();
   const skills = normalizeResumeSkills(obj.skills ?? obj.skillsets);
   const fileName = String(obj.fileName ?? "").trim();
+  const businessDomain = pickResumeBusinessDomain(obj);
 
   let education: GeneratedResumeContent["education"];
   if (obj.education && typeof obj.education === "object" && !Array.isArray(obj.education)) {
@@ -359,6 +364,7 @@ function coerceResumePayload(parsed: unknown): GeneratedResumeContent | null {
     skills,
     ...(fileName ? { fileName } : {}),
     ...(education ? { education } : {}),
+    ...(businessDomain ? { businessDomain } : {}),
     experiences: experiences.map((e) => ({
       company: e.company,
       role: e.role,
@@ -421,6 +427,7 @@ export function parseResumeJsonContent(
     skills: normalizeResumeSkills(parsed.skills),
     ...(fileName ? { fileName } : {}),
     ...(education ? { education } : {}),
+    ...(parsed.businessDomain ? { businessDomain: parsed.businessDomain } : {}),
     layout: projectMode ? "projects" : "bullets",
     experiences: parsed.experiences.map((e) =>
       normalizeResumeExperience(
@@ -513,6 +520,8 @@ export function mergeResumeContent(
   const skills =
     prevSkills && resumeSkillsEqual(nextSkills, prevSkills) ? prevSkills : nextSkills;
 
+  const businessDomain = parsed.businessDomain ?? previous?.businessDomain;
+
   return {
     title: pickRegenerateText(parsed.title || fallbackTitle, previous?.title) || fallbackTitle,
     summary: pickRegenerateText(parsed.summary, previous?.summary),
@@ -523,6 +532,7 @@ export function mergeResumeContent(
         ? { fileName: previous.fileName.trim() }
         : {}),
     ...(education ? { education } : {}),
+    ...(businessDomain ? { businessDomain } : {}),
     layout: projectMode ? "projects" : "bullets",
     experiences: experiences.map((exp, index) => {
       const prev = previous?.experiences[index];

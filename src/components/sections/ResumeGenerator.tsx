@@ -1074,6 +1074,11 @@ export default function ResumeGenerator({
       setPdfFileName(rendered.pdfFileName);
       setArchiveId(rendered.archiveId);
       setArchivePlatform(rendered.platform ?? null);
+      if (rendered.businessDomain) {
+        setContent((prev) =>
+          prev ? { ...prev, businessDomain: rendered.businessDomain } : prev
+        );
+      }
       // Marker so the success banner still appears (legacy state name).
       setDocxBase64("backend-rendered");
       setStep("done");

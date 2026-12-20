@@ -7,6 +7,11 @@ import {
   resumeBuilderAccessDeniedMessage,
 } from "@/lib/resume-access";
 import { jobUrlForSave, pickStoredJobUrl, pickStoredPlatform } from "@/lib/resume-job-url";
+import {
+  pickResumeBusinessDomain,
+  toResumeRenderBusinessDomain,
+  type ResumeBusinessDomain,
+} from "@/lib/resume-business-domain";
 import { fetchSavedResumeFile } from "@/lib/saved-resumes-api";
 import { normalizeResumeSkills } from "@/lib/resume-skills";
 import type { GeneratedResumeContent } from "@/lib/resume-types";
@@ -48,10 +53,15 @@ export function resumeRenderErrorMessage(error: unknown): string {
 export function toResumeRenderContent(content: GeneratedResumeContent): Record<string, unknown> {
   const skills = normalizeResumeSkills(content.skills);
 
+  const businessDomain = content.businessDomain
+    ? toResumeRenderBusinessDomain(content.businessDomain)
+    : undefined;
+
   return {
     title: content.title ?? "",
     summary: content.summary ?? "",
     skills,
+    ...(businessDomain ? { "business domain": businessDomain } : {}),
     ...(content.fileName?.trim() ? { fileName: content.fileName.trim() } : {}),
     ...(content.education
       ? {
@@ -111,6 +121,8 @@ export type ResumeRenderResponse = {
   jobUrl?: string;
   /** API-derived from jobUrl; never sent by the client. */
   platform?: string;
+  /** Returned by POST /resume/render; keep on the draft. Not written onto the resume. */
+  businessDomain?: ResumeBusinessDomain;
 };
 
 async function readJson(res: Response): Promise<Record<string, unknown>> {
@@ -183,6 +195,11 @@ function normalizeRenderResponse(data: Record<string, unknown>): ResumeRenderRes
     docxBase64: pickString(data, "docxBase64", "docx_base64") || undefined,
     jobUrl: pickStoredJobUrl(data),
     platform: pickStoredPlatform(data),
+    businessDomain:
+      pickResumeBusinessDomain(data) ||
+      pickResumeBusinessDomain(data.content) ||
+      pickResumeBusinessDomain(data.result) ||
+      undefined,
   };
 }
 
