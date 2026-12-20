@@ -1,4 +1,8 @@
 import { extractResumeJsonRaw } from "@/lib/resume-prompt";
+import {
+  formatResumeBusinessDomainLines,
+  parseResumeBusinessDomain,
+} from "@/lib/resume-business-domain";
 
 export type ResumeAiDisplaySection = {
   key: string;
@@ -143,31 +147,14 @@ export function parseResumeAiDisplaySections(raw: string): ResumeAiDisplaySectio
       continue;
     }
 
-    if (
-      (key === "business domain" || key === "businessDomain" || key === "business_domain") &&
-      value &&
-      typeof value === "object" &&
-      !Array.isArray(value)
-    ) {
-      const domain = value as Record<string, unknown>;
-      const lines: string[] = [];
-      const fields: Array<[string, string]> = [
-        ["hiring_company", "Hiring company"],
-        ["end_client", "End client"],
-        ["primary_business_domain", "Primary business domain"],
-        ["specific_subdomain", "Specific subdomain"],
-        ["confidence", "Confidence"],
-        ["reasoning", "Reasoning"],
-      ];
-      for (const [field, label] of fields) {
-        const text = typeof domain[field] === "string" ? domain[field].trim() : "";
-        if (text) lines.push(`${label}: ${text}`);
+    if (key === "business domain" || key === "businessDomain" || key === "business_domain") {
+      const domain = parseResumeBusinessDomain(value);
+      if (domain) {
+        sections.push({
+          key: "business domain",
+          value: formatResumeBusinessDomainLines(domain),
+        });
       }
-      if (Array.isArray(domain.sources)) {
-        const sources = domain.sources.map((item) => String(item ?? "").trim()).filter(Boolean);
-        if (sources.length) lines.push(`Sources: ${sources.join("; ")}`);
-      }
-      if (lines.length) sections.push({ key: "business domain", value: lines.join("\n") });
       continue;
     }
 

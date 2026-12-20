@@ -4,7 +4,7 @@ import {
   type ResumeAiDisplaySection,
 } from "@/lib/resume-ai-display";
 
-const NESTED_KEY_LINE = /^([A-Za-z][A-Za-zA-Z0-9_]*)\s*:\s*(.*)$/;
+const NESTED_KEY_LINE = /^([A-Za-z][A-Za-zA-Z0-9_ ]*)\s*:\s*(.*)$/;
 
 function ValueWithNestedKeys({ text }: { text: string }) {
   const lines = text.split("\n");
@@ -44,7 +44,7 @@ function KeyValueSection({ section }: { section: ResumeAiDisplaySection }) {
   return (
     <div className="space-y-1.5">
       <p className="font-bold text-orange-600 dark:text-orange-400">{section.key}</p>
-      {section.key === "experiences" ? (
+      {section.key === "experiences" || section.key === "business domain" ? (
         <ValueWithNestedKeys text={section.value} />
       ) : (
         <div className="whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200">

@@ -1,13 +1,7 @@
-import type { ResumeBusinessDomain } from "@/lib/resume-business-domain";
-
-const FIELD_ROWS: Array<{ key: keyof Omit<ResumeBusinessDomain, "sources">; label: string }> = [
-  { key: "hiring_company", label: "Hiring company" },
-  { key: "end_client", label: "End client" },
-  { key: "primary_business_domain", label: "Primary business domain" },
-  { key: "specific_subdomain", label: "Specific subdomain" },
-  { key: "confidence", label: "Confidence" },
-  { key: "reasoning", label: "Reasoning" },
-];
+import {
+  BUSINESS_DOMAIN_FIELD_LABELS,
+  type ResumeBusinessDomain,
+} from "@/lib/resume-business-domain";
 
 export default function ResumeBusinessDomainSection({
   domain,
@@ -28,7 +22,7 @@ export default function ResumeBusinessDomainSection({
         Analysis from the job posting. This is not written onto the resume.
       </p>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {FIELD_ROWS.map(({ key, label }) => (
+        {BUSINESS_DOMAIN_FIELD_LABELS.map(({ key, label }) => (
           <div key={key} className={key === "reasoning" ? "sm:col-span-2" : undefined}>
             <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</dt>
             <dd className="mt-0.5 text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap">
@@ -37,15 +31,29 @@ export default function ResumeBusinessDomainSection({
           </div>
         ))}
       </dl>
-      {domain.sources.length > 0 ? (
-        <div className="mt-3">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Sources</p>
+      <div className="mt-3">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Sources</p>
+        {domain.sources.length > 0 ? (
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-800 dark:text-slate-100">
             {domain.sources.map((source, index) => (
               <li key={`${source}-${index}`}>{source}</li>
             ))}
           </ul>
-        </div>
+        ) : (
+          <p className="mt-0.5 text-sm text-slate-800 dark:text-slate-100">—</p>
+        )}
+      </div>
+      {(domain.extras ?? []).length > 0 ? (
+        <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {(domain.extras ?? []).map((extra) => (
+            <div key={extra.label} className="sm:col-span-2">
+              <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">{extra.label}</dt>
+              <dd className="mt-0.5 text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap">
+                {extra.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       ) : null}
     </div>
   );
