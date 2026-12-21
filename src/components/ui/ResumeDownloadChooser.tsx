@@ -30,6 +30,10 @@ import type {
   InterviewRoundRecordResponse,
   OtherInterviewProgressItem,
 } from "@/lib/saved-resumes-types";
+import {
+  readStoredResumeDownloadMode,
+  storeResumeDownloadMode,
+} from "@/lib/resume-download-mode";
 
 const Modal = dynamic(() => import("@/components/ui/Modal"), { ssr: false });
 
@@ -87,7 +91,9 @@ export default function ResumeDownloadChooser({
   showFindOtherProgress = false,
   onInterviewHistoryUpdated,
 }: ResumeDownloadChooserProps) {
-  const [mode, setMode] = useState<ResumeDeliverMode>("here");
+  const [mode, setMode] = useState<ResumeDeliverMode>(
+    () => readStoredResumeDownloadMode() ?? "here"
+  );
   const [interviewPurpose, setInterviewPurpose] = useState<InterviewPurpose | null>(null);
   const [includePdf, setIncludePdf] = useState(defaultIncludePdf);
   const [includeDocx, setIncludeDocx] = useState(defaultIncludeDocx);
@@ -109,6 +115,7 @@ export default function ResumeDownloadChooser({
   const [otherProgressCompany, setOtherProgressCompany] = useState("");
   const pollStopRef = useRef(false);
   const wasOpenRef = useRef(false);
+  const userChoseModeRef = useRef(false);
   const lastFeedbackRef = useRef<ResumeDownloadFeedback | null>(null);
   const onFeedbackRef = useRef(onFeedback);
   onFeedbackRef.current = onFeedback;
@@ -171,7 +178,9 @@ export default function ResumeDownloadChooser({
 
     pollStopRef.current = false;
     lastFeedbackRef.current = null;
-    setMode("here");
+    userChoseModeRef.current = false;
+    const storedMode = readStoredResumeDownloadMode();
+    setMode(storedMode ?? "here");
     setInterviewPurpose(null);
     setIncludePdf(defaultIncludePdf);
     setIncludeDocx(defaultIncludeDocx);
@@ -186,8 +195,15 @@ export default function ResumeDownloadChooser({
     setOtherProgressItems([]);
     setOtherProgressCompany("");
     void loadDevices().then((active) => {
-      // Prefer remote when the profile has at least one registered computer.
-      if (!pollStopRef.current && wasOpenRef.current && active.length > 0) {
+      // First visit with a registered computer still prefers remote.
+      // A previously chosen location stays the default on later opens.
+      if (
+        !storedMode &&
+        !userChoseModeRef.current &&
+        !pollStopRef.current &&
+        wasOpenRef.current &&
+        active.length > 0
+      ) {
         setMode("remote");
       }
     });
@@ -503,7 +519,11 @@ export default function ResumeDownloadChooser({
                   name="resume-download-mode"
                   className="mt-1"
                   checked={mode === "here"}
-                  onChange={() => setMode("here")}
+                  onChange={() => {
+                    userChoseModeRef.current = true;
+                    setMode("here");
+                    storeResumeDownloadMode("here");
+                  }}
                   disabled={submitting}
                 />
                 <span>
@@ -522,7 +542,11 @@ export default function ResumeDownloadChooser({
                   name="resume-download-mode"
                   className="mt-1"
                   checked={mode === "remote"}
-                  onChange={() => setMode("remote")}
+                  onChange={() => {
+                    userChoseModeRef.current = true;
+                    setMode("remote");
+                    storeResumeDownloadMode("remote");
+                  }}
                   disabled={submitting}
                 />
                 <span className="min-w-0 flex-1">
