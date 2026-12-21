@@ -23,6 +23,7 @@ import {
 } from "@/lib/resume-template-structure";
 import MarkdownBoldTextarea from "@/components/ui/MarkdownBoldTextarea";
 import ResumeBusinessDomainSection from "@/components/ui/ResumeBusinessDomainSection";
+import ResumeRankListSection from "@/components/ui/ResumeRankListSection";
 import ResumeRegenerateDiffPanel from "@/components/ui/ResumeRegenerateDiffPanel";
 import type { FeedbackResolution, ResumeFieldChange } from "@/lib/resume-content-diff";
 
@@ -355,6 +356,12 @@ export default function ResumeContentReview({
         {content.businessDomain ? (
           <div className={embedded ? "" : "lg:col-span-2"}>
             <ResumeBusinessDomainSection domain={content.businessDomain} />
+          </div>
+        ) : null}
+
+        {content.rankList ? (
+          <div className={embedded ? "" : "lg:col-span-2"}>
+            <ResumeRankListSection rankList={content.rankList} />
           </div>
         ) : null}
 

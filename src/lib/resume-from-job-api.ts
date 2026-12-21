@@ -15,6 +15,7 @@ import {
   pickResumeBusinessDomain,
   type ResumeBusinessDomain,
 } from "@/lib/resume-business-domain";
+import { pickResumeRankList, type ResumeRankList } from "@/lib/resume-rank-list";
 import { isResumeSkillsEmpty, normalizeResumeSkills } from "@/lib/resume-skills";
 import type { GeneratedResumeContent, ResumeExperience } from "@/lib/resume-types";
 
@@ -51,6 +52,8 @@ export type ResumeFromJobResult = {
   content?: GeneratedResumeContent;
   /** Present on done payloads as result["business domain"]. Display-only. */
   businessDomain?: ResumeBusinessDomain;
+  /** Present on done payloads as result["rank list"]. Display-only. */
+  rankList?: ResumeRankList;
 };
 
 export type ResumeFromJobJob = {
@@ -74,6 +77,7 @@ export type ResumeFromJobJob = {
   content?: GeneratedResumeContent;
   result?: ResumeFromJobResult;
   businessDomain?: ResumeBusinessDomain;
+  rankList?: ResumeRankList;
 };
 
 const DEFAULT_STEPS: ResumeFromJobStep[] = [
@@ -183,6 +187,7 @@ export function parseGeneratedResumeContent(raw: unknown): GeneratedResumeConten
   const experiences = parseExperiences(row.experiences);
   if (!title || !summary || isResumeSkillsEmpty(skills) || !experiences) return undefined;
   const businessDomain = pickResumeBusinessDomain(row);
+  const rankList = pickResumeRankList(row);
   return {
     title,
     summary,
@@ -192,6 +197,7 @@ export function parseGeneratedResumeContent(raw: unknown): GeneratedResumeConten
       ? { fileName: row.fileName.trim() }
       : {}),
     ...(businessDomain ? { businessDomain } : {}),
+    ...(rankList ? { rankList } : {}),
   };
 }
 
@@ -207,6 +213,22 @@ function pickBusinessDomain(
         pickResumeBusinessDomain(row.content) ||
         pickResumeBusinessDomain(row.resumeContent) ||
         pickResumeBusinessDomain(row.result);
+      if (nested) return nested;
+    }
+  }
+  return undefined;
+}
+
+function pickRankList(...sources: unknown[]): ResumeRankList | undefined {
+  for (const source of sources) {
+    const parsed = pickResumeRankList(source);
+    if (parsed) return parsed;
+    if (source && typeof source === "object" && !Array.isArray(source)) {
+      const row = source as Record<string, unknown>;
+      const nested =
+        pickResumeRankList(row.content) ||
+        pickResumeRankList(row.resumeContent) ||
+        pickResumeRankList(row.result);
       if (nested) return nested;
     }
   }
@@ -256,6 +278,7 @@ function parseResultMeta(raw: unknown): Omit<ResumeFromJobResult, "pdfBase64"> |
   const jobDescription = pickJobDescription(row);
   const content = pickContent(row);
   const businessDomain = pickBusinessDomain(row, content);
+  const rankList = pickRankList(row, content);
 
   const jobUrl = pickStoredJobUrl(row);
   const platform = pickStoredPlatform(row);
@@ -266,7 +289,8 @@ function parseResultMeta(raw: unknown): Omit<ResumeFromJobResult, "pdfBase64"> |
     !resumeName &&
     !content &&
     !jobDescription &&
-    !businessDomain
+    !businessDomain &&
+    !rankList
   ) {
     return undefined;
   }
@@ -282,6 +306,7 @@ function parseResultMeta(raw: unknown): Omit<ResumeFromJobResult, "pdfBase64"> |
     platform,
     content,
     businessDomain,
+    rankList,
   };
 }
 
@@ -306,6 +331,7 @@ function buildResult(row: Record<string, unknown>, pdfBase64: string): ResumeFro
     platform: pickStoredPlatform(row),
     content: pickContent(row),
     businessDomain: pickBusinessDomain(row),
+    rankList: pickRankList(row),
   };
 }
 
@@ -348,6 +374,7 @@ function parseJob(data: Record<string, unknown>, fallbackJobId = ""): ResumeFrom
     result?.content;
   const businessDomain =
     pickBusinessDomain(data.result, data, content, result) || result?.businessDomain;
+  const rankList = pickRankList(data.result, data, content, result) || result?.rankList;
   const jobDescription =
     pickJobDescription(data) ||
     (data.result && typeof data.result === "object"
@@ -375,12 +402,14 @@ function parseJob(data: Record<string, unknown>, fallbackJobId = ""): ResumeFrom
       typeof data.workWithEnglishTeam === "boolean" ? data.workWithEnglishTeam : undefined,
     content,
     businessDomain,
+    rankList,
     result: result
       ? {
           ...result,
           content: result.content ?? content,
           jobDescription: result.jobDescription ?? jobDescription,
           businessDomain: result.businessDomain ?? businessDomain,
+          rankList: result.rankList ?? rankList,
         }
       : undefined,
   };
@@ -456,6 +485,11 @@ export async function resolveResumeFromJobResult(
       job.businessDomain ??
       meta?.businessDomain ??
       job.content?.businessDomain,
+    rankList:
+      job.result?.rankList ??
+      job.rankList ??
+      meta?.rankList ??
+      job.content?.rankList,
   };
 }
 

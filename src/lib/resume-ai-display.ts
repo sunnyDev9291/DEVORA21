@@ -3,6 +3,10 @@ import {
   formatResumeBusinessDomainLines,
   parseResumeBusinessDomain,
 } from "@/lib/resume-business-domain";
+import {
+  formatResumeRankListLines,
+  parseResumeRankList,
+} from "@/lib/resume-rank-list";
 
 export type ResumeAiDisplaySection = {
   key: string;
@@ -108,6 +112,9 @@ const SECTION_ORDER = [
   "summary",
   "experiences",
   "skills",
+  "rank list",
+  "rankList",
+  "rank_list",
   "fileName",
   "layout",
 ] as const;
@@ -158,6 +165,17 @@ export function parseResumeAiDisplaySections(raw: string): ResumeAiDisplaySectio
       continue;
     }
 
+    if (key === "rank list" || key === "rankList" || key === "rank_list") {
+      const rankList = parseResumeRankList(value);
+      if (rankList) {
+        sections.push({
+          key: "rank list",
+          value: formatResumeRankListLines(rankList),
+        });
+      }
+      continue;
+    }
+
     if (key === "skills" && value && typeof value === "object" && !Array.isArray(value)) {
       const lines = Object.entries(value as Record<string, unknown>).map(([category, items]) => {
         const list = Array.isArray(items)
@@ -181,6 +199,12 @@ export function parseResumeAiDisplaySections(raw: string): ResumeAiDisplaySectio
     if (
       (key === "business domain" || key === "businessDomain" || key === "business_domain") &&
       (seen.has("business domain") || seen.has("businessDomain") || seen.has("business_domain"))
+    ) {
+      continue;
+    }
+    if (
+      (key === "rank list" || key === "rankList" || key === "rank_list") &&
+      (seen.has("rank list") || seen.has("rankList") || seen.has("rank_list"))
     ) {
       continue;
     }

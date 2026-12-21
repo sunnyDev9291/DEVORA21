@@ -12,6 +12,11 @@ import {
   toResumeRenderBusinessDomain,
   type ResumeBusinessDomain,
 } from "@/lib/resume-business-domain";
+import {
+  pickResumeRankList,
+  toResumeRenderRankList,
+  type ResumeRankList,
+} from "@/lib/resume-rank-list";
 import { fetchSavedResumeFile } from "@/lib/saved-resumes-api";
 import { normalizeResumeSkills } from "@/lib/resume-skills";
 import type { GeneratedResumeContent } from "@/lib/resume-types";
@@ -56,12 +61,14 @@ export function toResumeRenderContent(content: GeneratedResumeContent): Record<s
   const businessDomain = content.businessDomain
     ? toResumeRenderBusinessDomain(content.businessDomain)
     : undefined;
+  const rankList = content.rankList ? toResumeRenderRankList(content.rankList) : undefined;
 
   return {
     title: content.title ?? "",
     summary: content.summary ?? "",
     skills,
     ...(businessDomain ? { "business domain": businessDomain } : {}),
+    ...(rankList ? { "rank list": rankList } : {}),
     ...(content.fileName?.trim() ? { fileName: content.fileName.trim() } : {}),
     ...(content.education
       ? {
@@ -123,6 +130,8 @@ export type ResumeRenderResponse = {
   platform?: string;
   /** Returned by POST /resume/render; keep on the draft. Not written onto the resume. */
   businessDomain?: ResumeBusinessDomain;
+  /** Returned by POST /resume/render; keep on the draft. Not written onto the resume. */
+  rankList?: ResumeRankList;
 };
 
 async function readJson(res: Response): Promise<Record<string, unknown>> {
@@ -199,6 +208,11 @@ function normalizeRenderResponse(data: Record<string, unknown>): ResumeRenderRes
       pickResumeBusinessDomain(data) ||
       pickResumeBusinessDomain(data.content) ||
       pickResumeBusinessDomain(data.result) ||
+      undefined,
+    rankList:
+      pickResumeRankList(data) ||
+      pickResumeRankList(data.content) ||
+      pickResumeRankList(data.result) ||
       undefined,
   };
 }

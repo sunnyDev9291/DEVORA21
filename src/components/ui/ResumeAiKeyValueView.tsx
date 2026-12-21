@@ -44,7 +44,7 @@ function KeyValueSection({ section }: { section: ResumeAiDisplaySection }) {
   return (
     <div className="space-y-1.5">
       <p className="font-bold text-orange-600 dark:text-orange-400">{section.key}</p>
-      {section.key === "experiences" || section.key === "business domain" ? (
+      {section.key === "experiences" || section.key === "business domain" || section.key === "rank list" ? (
         <ValueWithNestedKeys text={section.value} />
       ) : (
         <div className="whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200">

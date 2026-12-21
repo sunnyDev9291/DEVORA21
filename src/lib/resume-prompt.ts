@@ -3,6 +3,7 @@ import { applyResumeContentPostProcess } from "@/lib/resume-content-postprocess"
 import { buildTemplateSkillsPromptBlock } from "@/lib/resume-skills-style";
 import { isProjectLayout, normalizeResumeExperience, normalizeResumeProject } from "@/lib/resume-experience-utils";
 import { pickResumeBusinessDomain } from "@/lib/resume-business-domain";
+import { pickResumeRankList } from "@/lib/resume-rank-list";
 import {
   isResumeSkillsEmpty,
   normalizeResumeSkills,
@@ -22,18 +23,33 @@ export const RESUME_MAX_TOKENS = 16384;
 
 const SKILLS_OBJECT_SHAPE = `{ "Category": ["item", "..."], "Another Category": ["item", "..."] }`;
 
+const ANALYSIS_JSON_PREFIX = `  "business domain": {
+    "hiring_company": "string",
+    "end_client": "string",
+    "primary_business_domain": "string",
+    "specific_subdomain": "string",
+    "confidence": "High | Medium | Low",
+    "reasoning": "string",
+    "sources": []
+  },`;
+
+const RANK_LIST_JSON_FIELD = `  "rank list": { "k1": "string", "k2": "string" },`;
+
 const BULLETS_JSON_SHAPE = `{
+${ANALYSIS_JSON_PREFIX}
   "title": "string",
   "summary": "string",
   "experiences": [
     { "company": "string", "role": "string", "dates": "string", "location": "string", "bullets": ["string"] }
   ],
   "skills": ${SKILLS_OBJECT_SHAPE},
+${RANK_LIST_JSON_FIELD}
   "fileName": "string",
   "education": { "degree": "string", "university": "string", "period": "string" }
 }`;
 
 const PROJECTS_JSON_SHAPE = `{
+${ANALYSIS_JSON_PREFIX}
   "title": "string",
   "summary": "string",
   "experiences": [
@@ -54,6 +70,7 @@ const PROJECTS_JSON_SHAPE = `{
     }
   ],
   "skills": ${SKILLS_OBJECT_SHAPE},
+${RANK_LIST_JSON_FIELD}
   "fileName": "string",
   "education": { "degree": "string", "university": "string", "period": "string" }
 }`;
@@ -73,7 +90,9 @@ export function buildResumeSystemPrompt(regenerate = false, layout: ResumeTempla
     shape,
     "",
     "Technical output rules (not content style):",
-    "- Field order: title → summary → experiences → skills → fileName.",
+    "- Field order: business domain → title → summary → experiences → skills → rank list → fileName.",
+    "- \"business domain\" MUST be an object, not a string.",
+    "- \"rank list\" MUST be an object: { \"k1\": \"technology\", \"k2\": \"technology\", ... }.",
     "- skills MUST be a JSON object: { \"Category\": [\"item\", ...], ... } — NOT a newline string and NOT a flat array.",
     "- Category key count must match the template Skill Category count from Writing instructions / template structure.",
     "- Item-count rules (e.g. 50–54) apply to the total number of items across all skills arrays.",
@@ -284,6 +303,9 @@ type LooseResumeJson = {
   "business domain"?: unknown;
   businessDomain?: unknown;
   business_domain?: unknown;
+  "rank list"?: unknown;
+  rankList?: unknown;
+  rank_list?: unknown;
 };
 
 function coerceExperienceEntry(raw: unknown): {
@@ -339,6 +361,7 @@ function coerceResumePayload(parsed: unknown): GeneratedResumeContent | null {
   const skills = normalizeResumeSkills(obj.skills ?? obj.skillsets);
   const fileName = String(obj.fileName ?? "").trim();
   const businessDomain = pickResumeBusinessDomain(obj);
+  const rankList = pickResumeRankList(obj);
 
   let education: GeneratedResumeContent["education"];
   if (obj.education && typeof obj.education === "object" && !Array.isArray(obj.education)) {
@@ -365,6 +388,7 @@ function coerceResumePayload(parsed: unknown): GeneratedResumeContent | null {
     ...(fileName ? { fileName } : {}),
     ...(education ? { education } : {}),
     ...(businessDomain ? { businessDomain } : {}),
+    ...(rankList ? { rankList } : {}),
     experiences: experiences.map((e) => ({
       company: e.company,
       role: e.role,
@@ -428,6 +452,7 @@ export function parseResumeJsonContent(
     ...(fileName ? { fileName } : {}),
     ...(education ? { education } : {}),
     ...(parsed.businessDomain ? { businessDomain: parsed.businessDomain } : {}),
+    ...(parsed.rankList ? { rankList: parsed.rankList } : {}),
     layout: projectMode ? "projects" : "bullets",
     experiences: parsed.experiences.map((e) =>
       normalizeResumeExperience(
@@ -521,6 +546,7 @@ export function mergeResumeContent(
     prevSkills && resumeSkillsEqual(nextSkills, prevSkills) ? prevSkills : nextSkills;
 
   const businessDomain = parsed.businessDomain ?? previous?.businessDomain;
+  const rankList = parsed.rankList ?? previous?.rankList;
 
   return {
     title: pickRegenerateText(parsed.title || fallbackTitle, previous?.title) || fallbackTitle,
@@ -533,6 +559,7 @@ export function mergeResumeContent(
         : {}),
     ...(education ? { education } : {}),
     ...(businessDomain ? { businessDomain } : {}),
+    ...(rankList ? { rankList } : {}),
     layout: projectMode ? "projects" : "bullets",
     experiences: experiences.map((exp, index) => {
       const prev = previous?.experiences[index];

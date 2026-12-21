@@ -1,6 +1,7 @@
 import { profileApi, type UserPromptAsset } from "@/lib/profile-api";
 import { loadStoredProfile, saveStoredProfile } from "@/lib/user-profile";
 import { PROFILE_PROMPT_UPDATED_EVENT } from "@/lib/template-fingerprint";
+import { alignWritingPromptJsonTemplate } from "@/lib/resume-writing-prompt-shape";
 
 const LOCAL_PROMPT_PREFER_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -55,7 +56,7 @@ export async function resolveWritingPrompt(
   // User just uploaded a new file — server GET may still return the old prompt.
   if (localIsFresh && localContent && localContent !== remoteContent) {
     return {
-      content: localContent,
+      content: alignWritingPromptJsonTemplate(localContent),
       fileName: local?.promptFileName,
       source: "local",
     };
@@ -71,7 +72,7 @@ export async function resolveWritingPrompt(
       dispatchPromptUpdated();
     }
     return {
-      content: remoteContent,
+      content: alignWritingPromptJsonTemplate(remoteContent),
       fileName: remote?.fileName,
       source: "remote",
     };
@@ -79,7 +80,7 @@ export async function resolveWritingPrompt(
 
   if (localContent) {
     return {
-      content: localContent,
+      content: alignWritingPromptJsonTemplate(localContent),
       fileName: local?.promptFileName,
       source: "local",
     };
@@ -87,7 +88,7 @@ export async function resolveWritingPrompt(
 
   const trimmedFallback = fallback.trim();
   return {
-    content: trimmedFallback,
+    content: alignWritingPromptJsonTemplate(trimmedFallback),
     source: "fallback",
   };
 }

@@ -59,6 +59,7 @@ import {
 } from "@/lib/resume-filename";
 import { loadStoredProfile, resolveUserNames } from "@/lib/user-profile";
 import { resolveWritingPrompt } from "@/lib/writing-prompt";
+import { alignWritingPromptJsonTemplate } from "@/lib/resume-writing-prompt-shape";
 import CompanyPastApplications from "@/components/sections/CompanyPastApplications";
 import type { SavedResumeArchive } from "@/lib/saved-resumes-types";
 import ClaudeModelSelector from "@/components/ui/ClaudeModelSelector";
@@ -256,7 +257,7 @@ export default function ResumeGenerator({
   const promptPrefsLoadedRef = useRef(false);
 
   useEffect(() => {
-    setForm((prev) => ({ ...prev, customPrompt: userPrompt }));
+    setForm((prev) => ({ ...prev, customPrompt: alignWritingPromptJsonTemplate(userPrompt) }));
     promptPrefsLoadedRef.current = true;
   }, [userPrompt]);
 
@@ -1074,9 +1075,15 @@ export default function ResumeGenerator({
       setPdfFileName(rendered.pdfFileName);
       setArchiveId(rendered.archiveId);
       setArchivePlatform(rendered.platform ?? null);
-      if (rendered.businessDomain) {
+      if (rendered.businessDomain || rendered.rankList) {
         setContent((prev) =>
-          prev ? { ...prev, businessDomain: rendered.businessDomain } : prev
+          prev
+            ? {
+                ...prev,
+                ...(rendered.businessDomain ? { businessDomain: rendered.businessDomain } : {}),
+                ...(rendered.rankList ? { rankList: rendered.rankList } : {}),
+              }
+            : prev
         );
       }
       // Marker so the success banner still appears (legacy state name).

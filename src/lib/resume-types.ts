@@ -1,6 +1,8 @@
 import type { ResumeBusinessDomain } from "@/lib/resume-business-domain";
+import type { ResumeRankList } from "@/lib/resume-rank-list";
 
 export type { ResumeBusinessDomain };
+export type { ResumeRankList };
 
 export type ResumeProject = {
   name: string;
@@ -56,6 +58,11 @@ export type GeneratedResumeContent = {
    * Display-only — not filled onto the resume document.
    */
   businessDomain?: ResumeBusinessDomain;
+  /**
+   * Ranked technologies from generation JSON (`rank list`).
+   * Display-only — not filled onto the resume document.
+   */
+  rankList?: ResumeRankList;
 };
 
 export type ResumeGenerateResponse = {

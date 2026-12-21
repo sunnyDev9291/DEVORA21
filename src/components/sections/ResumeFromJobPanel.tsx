@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button";
 import JobCheckBoard from "@/components/ui/JobCheckBoard";
 import ResumeFromJobProgress from "@/components/ui/ResumeFromJobProgress";
 import ResumeBusinessDomainSection from "@/components/ui/ResumeBusinessDomainSection";
+import ResumeRankListSection from "@/components/ui/ResumeRankListSection";
 import { ApiError, getApiErrorMessage } from "@/lib/auth-api";
 import {
   getResumeFromJobStatus,
@@ -552,6 +553,10 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
 
       <ResumeBusinessDomainSection
         domain={result?.businessDomain ?? job?.businessDomain ?? result?.content?.businessDomain}
+      />
+
+      <ResumeRankListSection
+        rankList={result?.rankList ?? job?.rankList ?? result?.content?.rankList}
       />
 
       {result?.pdfBase64 ? (

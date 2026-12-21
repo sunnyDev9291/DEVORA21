@@ -146,16 +146,12 @@ function tryParseJsonObject(text: string): Record<string, unknown> | undefined {
   return undefined;
 }
 
-/** Parse a business-domain object; return undefined when the payload is missing. */
+/** Parse a business-domain object; return undefined when the payload is missing or not an object. */
 export function parseResumeBusinessDomain(raw: unknown): ResumeBusinessDomain | undefined {
   if (typeof raw === "string") {
     const asObject = tryParseJsonObject(raw);
     if (asObject) return parseResumeBusinessDomain(asObject);
-    const text = raw.trim();
-    if (!text) return undefined;
-    const labeled = parseLabeledBusinessDomainText(text);
-    if (labeled) return labeled;
-    return { ...emptyBusinessDomain(), primary_business_domain: text };
+    return undefined;
   }
 
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;

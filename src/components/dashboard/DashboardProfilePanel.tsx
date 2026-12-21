@@ -21,6 +21,7 @@ import {
   type JobCrawlPlatform,
 } from "@/lib/builtin-crawl-types";
 import { profileApi } from "@/lib/profile-api";
+import { alignWritingPromptJsonTemplate } from "@/lib/resume-writing-prompt-shape";
 import { readPromptFile, validateDocxFile } from "@/lib/profile-file";
 import {
   cacheUploadedPrompt,
@@ -495,7 +496,7 @@ export default function DashboardProfilePanel({ user, onProfileUpdated }: Dashbo
             <textarea
               id="dashboard-prompt-content"
               readOnly
-              value={customPrompt}
+              value={alignWritingPromptJsonTemplate(customPrompt)}
               rows={12}
               className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-xs leading-relaxed text-slate-200 outline-none focus:border-orange-500/40 focus:ring-2 focus:ring-orange-500/20"
             />
