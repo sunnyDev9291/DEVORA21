@@ -7,6 +7,8 @@ import JobCheckBoard from "@/components/ui/JobCheckBoard";
 import ResumeFromJobProgress from "@/components/ui/ResumeFromJobProgress";
 import ResumeBusinessDomainSection from "@/components/ui/ResumeBusinessDomainSection";
 import ResumeRankListSection from "@/components/ui/ResumeRankListSection";
+import ResumeFillHiddenJobFieldsToggle from "@/components/ui/ResumeFillHiddenJobFieldsToggle";
+import { useFillHiddenJobFields } from "@/hooks/useFillHiddenJobFields";
 import { ApiError, getApiErrorMessage } from "@/lib/auth-api";
 import {
   getResumeFromJobStatus,
@@ -73,6 +75,7 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
   const [claudeModel, setClaudeModel] = useState(
     () => readStoredClaudeModel() || DEFAULT_CLAUDE_MODEL
   );
+  const [fillHiddenJobFields, setFillHiddenJobFields] = useFillHiddenJobFields();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [job, setJob] = useState<ResumeFromJobJob | null>(null);
@@ -403,6 +406,7 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
         skipEnglishTeamGate: true,
         customPrompt: freshPrompt || undefined,
         model: claudeModel,
+        fillHiddenJobFields,
       });
       setJob(started);
 
@@ -523,6 +527,12 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
           id="from-job-claude-model"
           value={claudeModel}
           onChange={setClaudeModel}
+          disabled={running}
+        />
+        <ResumeFillHiddenJobFieldsToggle
+          id="from-job-fill-hidden-job-fields"
+          checked={fillHiddenJobFields}
+          onChange={setFillHiddenJobFields}
           disabled={running}
         />
       </form>

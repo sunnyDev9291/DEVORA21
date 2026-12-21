@@ -113,6 +113,12 @@ export type ResumeRenderRequest = {
   profileName?: string;
   /** Re-render an existing resume draft (optional). */
   resumeId?: string;
+  /**
+   * true = write posting job title into hidden_title and job description into hidden_exp.
+   * false = leave those hidden template fields unchanged.
+   * Backend defaults to true when omitted.
+   */
+  fillHiddenJobFields?: boolean;
 };
 
 export type ResumeRenderResponse = {
@@ -273,6 +279,7 @@ export async function renderResumeOnBackend(
         resumeFileBaseName: input.resumeFileBaseName?.trim() || undefined,
         profileName: input.profileName?.trim() || undefined,
         resumeId: input.resumeId?.trim() || undefined,
+        fillHiddenJobFields: input.fillHiddenJobFields !== false,
       }),
     });
   } catch (err) {

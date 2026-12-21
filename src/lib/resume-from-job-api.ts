@@ -497,7 +497,12 @@ export async function resolveResumeFromJobResult(
 export async function startResumeFromJob(
   url: string,
   signal?: AbortSignal,
-  options?: { skipEnglishTeamGate?: boolean; customPrompt?: string; model?: string }
+  options?: {
+    skipEnglishTeamGate?: boolean;
+    customPrompt?: string;
+    model?: string;
+    fillHiddenJobFields?: boolean;
+  }
 ): Promise<ResumeFromJobJob> {
   const trimmed = url.trim();
   if (!trimmed) {
@@ -519,6 +524,7 @@ export async function startResumeFromJob(
   if (model) {
     payload.model = model;
   }
+  payload.fillHiddenJobFields = options?.fillHiddenJobFields !== false;
 
   let res: Response;
   try {

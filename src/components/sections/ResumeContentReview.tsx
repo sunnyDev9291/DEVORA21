@@ -24,6 +24,7 @@ import {
 import MarkdownBoldTextarea from "@/components/ui/MarkdownBoldTextarea";
 import ResumeBusinessDomainSection from "@/components/ui/ResumeBusinessDomainSection";
 import ResumeRankListSection from "@/components/ui/ResumeRankListSection";
+import ResumeFillHiddenJobFieldsToggle from "@/components/ui/ResumeFillHiddenJobFieldsToggle";
 import ResumeRegenerateDiffPanel from "@/components/ui/ResumeRegenerateDiffPanel";
 import type { FeedbackResolution, ResumeFieldChange } from "@/lib/resume-content-diff";
 
@@ -44,6 +45,8 @@ interface ResumeContentReviewProps {
   onResumeFileBaseNameReset?: () => void;
   applyLabel?: string;
   generationKey: number;
+  fillHiddenJobFields?: boolean;
+  onFillHiddenJobFieldsChange?: (enabled: boolean) => void;
   /** Compact layout for side-by-side use inside the ATS modal */
   embedded?: boolean;
   regenerateChanges?: ResumeFieldChange[];
@@ -104,6 +107,8 @@ export default function ResumeContentReview({
   onResumeFileBaseNameReset,
   applyLabel = "Apply to Resume",
   generationKey,
+  fillHiddenJobFields,
+  onFillHiddenJobFieldsChange,
   embedded = false,
   regenerateChanges = [],
   regenerateFeedback = null,
@@ -287,6 +292,16 @@ export default function ResumeContentReview({
 
   const applyBarInner = (
     <>
+      {typeof fillHiddenJobFields === "boolean" && onFillHiddenJobFieldsChange ? (
+        <div className="mb-3">
+          <ResumeFillHiddenJobFieldsToggle
+            id={embedded ? "resume-apply-fill-hidden-job-fields-embedded" : "resume-apply-fill-hidden-job-fields"}
+            checked={fillHiddenJobFields}
+            onChange={onFillHiddenJobFieldsChange}
+            disabled={applying || generating}
+          />
+        </div>
+      ) : null}
       <button
         type="button"
         onClick={onApply}
@@ -704,7 +719,7 @@ export default function ResumeContentReview({
       ) : (
         <>
           {/* Keep last fields scrollable above the fixed dock */}
-          <div className="h-52" aria-hidden />
+          <div className="h-72" aria-hidden />
           {mounted
             ? createPortal(
                 <div

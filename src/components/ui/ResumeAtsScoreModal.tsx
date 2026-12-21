@@ -37,6 +37,8 @@ interface ResumeAtsScoreModalProps extends ResumeScorePanelProps {
   onResumeFileBaseNameReset?: () => void;
   applyLabel?: string;
   generationKey?: number;
+  fillHiddenJobFields?: boolean;
+  onFillHiddenJobFieldsChange?: (enabled: boolean) => void;
   onOpenResumeChat?: () => void;
   regenerateChanges?: ResumeFieldChange[];
   regenerateFeedback?: FeedbackResolution | null;
@@ -75,6 +77,8 @@ export default function ResumeAtsScoreModal({
   onResumeFileBaseNameReset,
   applyLabel,
   generationKey = 0,
+  fillHiddenJobFields,
+  onFillHiddenJobFieldsChange,
   onOpenResumeChat,
   regenerateChanges = [],
   regenerateFeedback = null,
@@ -218,6 +222,8 @@ export default function ResumeAtsScoreModal({
                     onResumeFileBaseNameReset={onResumeFileBaseNameReset}
                     applyLabel={applyLabel}
                     generationKey={generationKey}
+                    fillHiddenJobFields={fillHiddenJobFields}
+                    onFillHiddenJobFieldsChange={onFillHiddenJobFieldsChange}
                     embedded
                     regenerateChanges={regenerateChanges}
                     regenerateFeedback={regenerateFeedback}

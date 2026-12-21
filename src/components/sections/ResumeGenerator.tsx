@@ -7,6 +7,8 @@ import CopyIconButton from "@/components/ui/CopyIconButton";
 import JobUrlDisplay from "@/components/ui/JobUrlDisplay";
 import { normalizeStoredPlatform } from "@/lib/resume-job-url";
 import ResumeContentReview from "@/components/sections/ResumeContentReview";
+import ResumeFillHiddenJobFieldsToggle from "@/components/ui/ResumeFillHiddenJobFieldsToggle";
+import { useFillHiddenJobFields } from "@/hooks/useFillHiddenJobFields";
 import { resolveResumeWizardStep } from "@/components/sections/ResumeStepper";
 import type { ResumeWorkspaceFabActions } from "@/components/ui/ResumeWorkspaceFabs";
 import { useAuth } from "@/context/AuthContext";
@@ -196,6 +198,7 @@ export default function ResumeGenerator({
   const [claudeModel, setClaudeModel] = useState(
     () => readStoredClaudeModel() || DEFAULT_CLAUDE_MODEL
   );
+  const [fillHiddenJobFields, setFillHiddenJobFields] = useFillHiddenJobFields();
   const [step, setStep] = useState<Step>("form");
   const [content, setContent] = useState<GeneratedResumeContent | null>(null);
   const [docxBase64, setDocxBase64] = useState("");
@@ -1069,6 +1072,7 @@ export default function ResumeGenerator({
         resumeFileBaseName: resumeFileBaseName.trim(),
         profileName: chatProfile?.fullName,
         resumeId: undefined,
+        fillHiddenJobFields,
       });
 
       setFileName(rendered.fileName);
@@ -1445,6 +1449,13 @@ export default function ResumeGenerator({
             disabled={generating || applying}
           />
 
+          <ResumeFillHiddenJobFieldsToggle
+            id="resume-fill-hidden-job-fields"
+            checked={fillHiddenJobFields}
+            onChange={setFillHiddenJobFields}
+            disabled={generating || applying}
+          />
+
           <div className="flex flex-col sm:flex-row flex-wrap gap-3">
             <button
               type="submit"
@@ -1731,6 +1742,8 @@ export default function ResumeGenerator({
               }}
               applyLabel={step === "done" ? "Re-apply changes" : "Apply to resume"}
               generationKey={generationKey}
+              fillHiddenJobFields={fillHiddenJobFields}
+              onFillHiddenJobFieldsChange={setFillHiddenJobFields}
               regenerateChanges={regenerateChanges}
               regenerateFeedback={regenerateFeedback}
               changedFieldIds={changedFieldIds}
@@ -1792,6 +1805,8 @@ export default function ResumeGenerator({
           }}
           applyLabel={step === "done" ? "Re-apply changes" : "Apply to resume"}
           generationKey={generationKey}
+          fillHiddenJobFields={fillHiddenJobFields}
+          onFillHiddenJobFieldsChange={setFillHiddenJobFields}
           onOpenResumeChat={() => setResumeChatOpen(true)}
           regenerateChanges={regenerateChanges}
           regenerateFeedback={regenerateFeedback}
