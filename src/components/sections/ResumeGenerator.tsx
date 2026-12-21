@@ -8,7 +8,15 @@ import JobUrlDisplay from "@/components/ui/JobUrlDisplay";
 import { normalizeStoredPlatform } from "@/lib/resume-job-url";
 import ResumeContentReview from "@/components/sections/ResumeContentReview";
 import ResumeFillHiddenJobFieldsToggle from "@/components/ui/ResumeFillHiddenJobFieldsToggle";
+import ResumeAutoPipelineProgress from "@/components/ui/ResumeAutoPipelineProgress";
 import { useFillHiddenJobFields } from "@/hooks/useFillHiddenJobFields";
+import {
+  addResumeBidLog,
+  downloadResumeToDefaultDevice,
+  RESUME_AUTO_PIPELINE_STEPS,
+  type ResumeAutoPipelineStep,
+  type ResumeAutoPipelineStepKey,
+} from "@/lib/resume-auto-pipeline";
 import { resolveResumeWizardStep } from "@/components/sections/ResumeStepper";
 import type { ResumeWorkspaceFabActions } from "@/components/ui/ResumeWorkspaceFabs";
 import { useAuth } from "@/context/AuthContext";
@@ -199,6 +207,9 @@ export default function ResumeGenerator({
     () => readStoredClaudeModel() || DEFAULT_CLAUDE_MODEL
   );
   const [fillHiddenJobFields, setFillHiddenJobFields] = useFillHiddenJobFields();
+  const [autoPipelineRunning, setAutoPipelineRunning] = useState(false);
+  const [autoPipelineMessage, setAutoPipelineMessage] = useState("");
+  const [autoPipelineSteps, setAutoPipelineSteps] = useState<ResumeAutoPipelineStep[]>([]);
   const [step, setStep] = useState<Step>("form");
   const [content, setContent] = useState<GeneratedResumeContent | null>(null);
   const [docxBase64, setDocxBase64] = useState("");
@@ -461,7 +472,7 @@ export default function ResumeGenerator({
   }
 
   function handleClear() {
-    if (generating || applying || importingJob) return;
+    if (generating || applying || importingJob || autoPipelineRunning) return;
 
     abortRef.current?.abort();
     atsAbortRef.current?.abort();
@@ -497,6 +508,8 @@ export default function ResumeGenerator({
     setResumeChatOpen(false);
     setResumeFileBaseName("");
     setResumeNameTouched(false);
+    setAutoPipelineSteps([]);
+    setAutoPipelineMessage("");
     keywordsCacheKeyRef.current = null;
   }
 
@@ -514,6 +527,13 @@ export default function ResumeGenerator({
 
   const canGenerate = !!activeTemplate && !!form.jobTitle.trim() && !!form.companyName.trim();
   const canJobCheck = !!form.companyName.trim();
+  const canAutoPipeline =
+    canGenerate &&
+    !!form.jobLink.trim() &&
+    !!form.jobDescription.trim() &&
+    !generating &&
+    !applying &&
+    !autoPipelineRunning;
 
   useEffect(() => {
     if (!onFabActionsChange) return;
@@ -754,30 +774,30 @@ export default function ResumeGenerator({
     }
   }
 
-  async function handleGenerate(e?: React.FormEvent) {
+  async function handleGenerate(e?: React.FormEvent): Promise<GeneratedResumeContent | null> {
     e?.preventDefault();
-    if (applying) return;
+    if (applying) return null;
     if (!user?.id) {
       setError(
         "Authentication required so the profile prompt can be applied. Sign in again, then retry Generate."
       );
-      return;
+      return null;
     }
     if (!activeTemplate) {
       setError("Upload a resume template on your dashboard before generating.");
-      return;
+      return null;
     }
     if (!form.jobTitle.trim()) {
       setError("Job title is required.");
-      return;
+      return null;
     }
     if (!form.companyName.trim()) {
       setError("Company name is required.");
-      return;
+      return null;
     }
     if (!form.jobTitle.trim() && !form.jobDescription.trim()) {
       setError("Job title or job description is required.");
-      return;
+      return null;
     }
 
     abortRef.current?.abort();
@@ -859,25 +879,29 @@ export default function ResumeGenerator({
         }
       );
 
-      if (generationRunRef.current !== runId) return;
+      if (generationRunRef.current !== runId) return null;
       const endedAt = Date.now();
       const startedAt = generateStartedAtRef.current ?? endedAt;
       const durationMs = endedAt - startedAt;
       setLastGenerateDurationMs(durationMs);
       publishResumeGenerateTimer({ active: true, elapsedMs: durationMs });
       // content.title = AI resume headline; form.jobTitle / postingJobTitleRef stay as posting title.
-      setContent(alignContentWithTemplateStructure(data.content, templateStructure));
+      const aligned = alignContentWithTemplateStructure(data.content, templateStructure);
+      setContent(aligned);
       setGenerationKey((k) => k + 1);
+      return aligned;
     } catch (err) {
-      if ((err as Error).name === "AbortError") return;
-      if (generationRunRef.current !== runId) return;
+      if ((err as Error).name === "AbortError") return null;
+      if (generationRunRef.current !== runId) return null;
       setError((err as Error).message || "Something went wrong.");
+      return null;
     } finally {
       if (generationRunRef.current === runId) {
         setGenerating(false);
         abortRef.current = null;
       }
     }
+    return null;
   }
 
   async function handleImproveScoreItem(target: ResumeImproveTarget) {
@@ -1022,6 +1046,10 @@ export default function ResumeGenerator({
       companyName?: string;
       jobDescription?: string;
       customPrompt?: string;
+    },
+    options?: {
+      preview?: boolean;
+      resumeFileBaseName?: string;
     }
   ): Promise<{
     docxBase64: string;
@@ -1069,7 +1097,7 @@ export default function ResumeGenerator({
         jobDescription,
         jobUrl: form.jobLink,
         customPrompt,
-        resumeFileBaseName: resumeFileBaseName.trim(),
+        resumeFileBaseName: (options?.resumeFileBaseName ?? resumeFileBaseName).trim(),
         profileName: chatProfile?.fullName,
         resumeId: undefined,
         fillHiddenJobFields,
@@ -1112,8 +1140,10 @@ export default function ResumeGenerator({
       }
 
       setPdfBase64(nextPdfBase64);
-      setPreviewOpen(true);
-      void import("@/components/ui/PdfPreviewModal");
+      if (options?.preview !== false) {
+        setPreviewOpen(true);
+        void import("@/components/ui/PdfPreviewModal");
+      }
 
       if (RESUME_SCORE_SYSTEM_ENABLED) {
         void evaluateResumeScores(draft, { openModal: false });
@@ -1145,6 +1175,81 @@ export default function ResumeGenerator({
       await applyDraftToResume(content);
     } catch (err) {
       setError(resumeRenderErrorMessage(err) || "Failed to update resume.");
+    }
+  }
+
+  function setAutoPipelineStep(
+    key: ResumeAutoPipelineStepKey,
+    state: ResumeAutoPipelineStep["state"],
+    message: string
+  ) {
+    setAutoPipelineMessage(message);
+    setAutoPipelineSteps((prev) =>
+      (prev.length ? prev : RESUME_AUTO_PIPELINE_STEPS).map((step) =>
+        step.key === key ? { ...step, state } : step
+      )
+    );
+  }
+
+  async function handleAutoPipeline() {
+    if (!canAutoPipeline) {
+      setError("Fill company name, job URL, job title, and job description first.");
+      return;
+    }
+
+    setAutoPipelineRunning(true);
+    setAutoPipelineSteps(RESUME_AUTO_PIPELINE_STEPS.map((step) => ({ ...step })));
+    setAutoPipelineMessage("Starting generate, render, download, and log…");
+    setDownloadFeedback(null);
+    setError("");
+
+    try {
+      setAutoPipelineStep("generate", "active", "Generating AI content…");
+      const draft = await handleGenerate();
+      if (!draft) {
+        setAutoPipelineStep("generate", "error", "AI generation failed.");
+        return;
+      }
+      setAutoPipelineStep("generate", "done", "AI content ready. Rendering resume…");
+
+      setAutoPipelineStep("render", "active", "Rendering resume…");
+      const rendered = await applyDraftToResume(draft, undefined, {
+        preview: false,
+        resumeFileBaseName: draft.fileName,
+      });
+      const nextArchiveId = rendered.archiveId?.trim();
+      if (!nextArchiveId) {
+        throw new Error("Render finished without an archive id.");
+      }
+      setAutoPipelineStep("render", "done", "Resume rendered. Downloading…");
+
+      setAutoPipelineStep("download", "active", "Downloading to default device…");
+      const downloadMessage = await downloadResumeToDefaultDevice(nextArchiveId, (message) => {
+        setAutoPipelineMessage(message);
+      });
+      setDownloadFeedback({ tone: "ok", text: downloadMessage });
+      setAutoPipelineStep("download", "done", downloadMessage);
+
+      setAutoPipelineStep("log", "active", "Adding bid log…");
+      const logResult = await addResumeBidLog({
+        archiveId: nextArchiveId,
+        jobUrl: form.jobLink,
+        userId: user?.id,
+      });
+      setAutoPipelineStep(
+        "log",
+        logResult.skipped ? "skipped" : "done",
+        logResult.message
+      );
+    } catch (err) {
+      const message = (err as Error).message || "Auto generate, render, download, and log failed.";
+      setError(message);
+      setAutoPipelineSteps((prev) =>
+        prev.map((step) => (step.state === "active" ? { ...step, state: "error" } : step))
+      );
+      setAutoPipelineMessage(message);
+    } finally {
+      setAutoPipelineRunning(false);
     }
   }
 
@@ -1212,6 +1317,8 @@ export default function ResumeGenerator({
     setResumeChatOpen(false);
     setResumeFileBaseName("");
     setResumeNameTouched(false);
+    setAutoPipelineSteps([]);
+    setAutoPipelineMessage("");
     keywordsCacheKeyRef.current = null;
     atsAbortRef.current?.abort();
   }
@@ -1267,18 +1374,18 @@ export default function ResumeGenerator({
                 onChange={handleChange}
                 placeholder="https://boards.greenhouse.io/… or Lever / Ashby careers URL"
                 className={`${inputClass} flex-1 min-w-0`}
-                disabled={generating || applying || importingJob}
+                disabled={generating || applying || autoPipelineRunning || importingJob}
               />
               <div className="flex shrink-0 gap-2">
                 <CopyIconButton
                   text={form.jobLink}
                   label="Copy job link"
-                  disabled={generating || applying || importingJob}
+                  disabled={generating || applying || autoPipelineRunning || importingJob}
                 />
                 <button
                   type="button"
                   onClick={() => void handleImportJobLink()}
-                  disabled={generating || applying || importingJob || !form.jobLink.trim()}
+                  disabled={generating || applying || autoPipelineRunning || importingJob || !form.jobLink.trim()}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed px-5 py-3 text-sm font-semibold transition-all"
                 >
                   {importingJob ? (
@@ -1324,8 +1431,9 @@ export default function ResumeGenerator({
                   className={`${inputClass} min-w-0 flex-1`}
                   required
                   autoComplete="organization"
+                  disabled={generating || applying || autoPipelineRunning}
                 />
-                <CopyIconButton text={form.companyName} label="Copy company name" disabled={generating} />
+                <CopyIconButton text={form.companyName} label="Copy company name" disabled={generating || autoPipelineRunning} />
               </div>
             </div>
             <div>
@@ -1342,15 +1450,16 @@ export default function ResumeGenerator({
                   placeholder="e.g. Senior Backend Engineer"
                   className={`${inputClass} min-w-0 flex-1`}
                   required
+                  disabled={generating || applying || autoPipelineRunning}
                 />
-                <CopyIconButton text={form.jobTitle} label="Copy job title" disabled={generating} />
+                <CopyIconButton text={form.jobTitle} label="Copy job title" disabled={generating || autoPipelineRunning} />
               </div>
             </div>
           </div>
 
           <CompanyPastApplications
             companyName={form.companyName}
-            disabled={generating || applying}
+            disabled={generating || applying || autoPipelineRunning}
             onUseJobDescription={(item: SavedResumeArchive) => {
               const nextTitle = item.jobTitle?.trim() || "";
               if (nextTitle) postingJobTitleRef.current = nextTitle;
@@ -1373,7 +1482,7 @@ export default function ResumeGenerator({
               </label>
               <button
                 type="button"
-                disabled={generating || applying || importingJob}
+                disabled={generating || applying || autoPipelineRunning || importingJob}
                 onClick={() => {
                   postingJobTitleRef.current = TEST_JOB_FILL.jobTitle;
                   setForm((current) => ({
@@ -1397,13 +1506,14 @@ export default function ResumeGenerator({
                 name="jobDescription"
                 value={form.jobDescription}
                 onChange={handleChange}
+                disabled={generating || applying || autoPipelineRunning}
                 placeholder="Paste the full job posting for better keyword matching…"
                 className={`${inputClass} h-[260px] max-h-[260px] min-w-0 flex-1 resize-none overflow-y-auto`}
               />
               <CopyIconButton
                 text={form.jobDescription}
                 label="Copy job description"
-                disabled={generating}
+                disabled={generating || autoPipelineRunning}
                 className="h-12 self-start"
               />
             </div>
@@ -1446,20 +1556,20 @@ export default function ResumeGenerator({
             id="resume-claude-model"
             value={claudeModel}
             onChange={setClaudeModel}
-            disabled={generating || applying}
+            disabled={generating || applying || autoPipelineRunning}
           />
 
           <ResumeFillHiddenJobFieldsToggle
             id="resume-fill-hidden-job-fields"
             checked={fillHiddenJobFields}
             onChange={setFillHiddenJobFields}
-            disabled={generating || applying}
+            disabled={generating || applying || autoPipelineRunning}
           />
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-3">
             <button
               type="submit"
-              disabled={generating || applying || !canGenerate}
+              disabled={generating || applying || autoPipelineRunning || !canGenerate}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-tomato-600 to-sun-400 hover:from-tomato-500 hover:to-sun-300 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-orange-500/25 hover:shadow-blue-500/30 hover:-translate-y-px"
             >
               {generating ? (
@@ -1488,8 +1598,26 @@ export default function ResumeGenerator({
             </button>
             <button
               type="button"
+              onClick={() => void handleAutoPipeline()}
+              disabled={!canAutoPipeline}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-800 dark:text-emerald-200 font-semibold px-6 py-3.5 rounded-xl transition-all"
+            >
+              {autoPipelineRunning ? (
+                <>
+                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Running…
+                </>
+              ) : (
+                "Generate, render, download & log"
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => void runJobCheck()}
-              disabled={generating || applying || jobChecking || !canJobCheck}
+              disabled={generating || applying || autoPipelineRunning || jobChecking || !canJobCheck}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/15 disabled:opacity-50 disabled:cursor-not-allowed text-sky-800 dark:text-sky-200 font-semibold px-6 py-3.5 rounded-xl transition-all"
             >
               {jobChecking ? (
@@ -1513,7 +1641,7 @@ export default function ResumeGenerator({
               <button
                 type="button"
                 onClick={handleClear}
-                disabled={generating || applying || !hasClearableContent}
+                disabled={generating || applying || autoPipelineRunning || !hasClearableContent}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-white/[0.03] hover:bg-slate-50 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 font-semibold px-6 py-3.5 rounded-xl transition-all"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1525,6 +1653,12 @@ export default function ResumeGenerator({
           </div>
         </form>
       </div>
+
+      {autoPipelineSteps.length > 0 ? (
+        <div className="mb-6">
+          <ResumeAutoPipelineProgress message={autoPipelineMessage} steps={autoPipelineSteps} />
+        </div>
+      ) : null}
 
       {error && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3">
