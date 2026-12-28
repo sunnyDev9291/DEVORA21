@@ -1592,11 +1592,34 @@ export default function ResumeGenerator({
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-3">
             <button
+              type="button"
+              onClick={() => void handleAutoPipeline()}
+              disabled={!canAutoPipeline}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-tomato-600 to-sun-400 hover:from-tomato-500 hover:to-sun-300 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-orange-500/30 enabled:hover:-translate-y-px"
+            >
+              {autoPipelineRunning ? (
+                <>
+                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Running…
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Generate, render, download &amp; log
+                </>
+              )}
+            </button>
+            <button
               type="submit"
               disabled={generating || applying || autoPipelineRunning || !canGenerate}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-tomato-600 to-sun-400 hover:from-tomato-500 hover:to-sun-300 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-orange-500/25 hover:shadow-blue-500/30 hover:-translate-y-px"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-orange-500/30 bg-orange-500/10 hover:bg-orange-500/15 disabled:opacity-50 disabled:cursor-not-allowed text-orange-800 dark:text-orange-200 font-semibold px-6 py-3.5 rounded-xl transition-all"
             >
-              {generating ? (
+              {generating && !autoPipelineRunning ? (
                 <>
                   <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -1614,28 +1637,10 @@ export default function ResumeGenerator({
               ) : (
                 <>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                   </svg>
                   Generate AI draft
                 </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleAutoPipeline()}
-              disabled={!canAutoPipeline}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-800 dark:text-emerald-200 font-semibold px-6 py-3.5 rounded-xl transition-all"
-            >
-              {autoPipelineRunning ? (
-                <>
-                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Running…
-                </>
-              ) : (
-                "Generate, render, download & log"
               )}
             </button>
             <button
