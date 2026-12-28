@@ -15,9 +15,19 @@ import { ui } from "@/lib/ui-styles";
 
 type BuilderTab = "from-job" | "generator";
 
-const BUILDER_TABS: Array<{ id: BuilderTab; label: string; hint: string }> = [
-  { id: "generator", label: "Manual input", hint: "Enter job details step by step" },
-  { id: "from-job", label: "One-click", hint: "Job link to PDF" },
+const BUILDER_TABS: Array<{ id: BuilderTab; label: string; hint: string; icon: string }> = [
+  {
+    id: "generator",
+    label: "Manual input",
+    hint: "Enter job details step by step",
+    icon: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z",
+  },
+  {
+    id: "from-job",
+    label: "One-click",
+    hint: "Job link to PDF",
+    icon: "M13 10V3L4 14h7v7l9-11h-7z",
+  },
 ];
 
 export default function ResumeBuilder() {
@@ -113,7 +123,7 @@ export default function ResumeBuilder() {
             <div
               role="tablist"
               aria-label="Resume creation method"
-              className="mb-8 grid grid-cols-1 gap-1 rounded-xl sm:grid-cols-2 border border-orange-200/70 bg-white/78 p-1 dark:border-orange-500/15 dark:bg-warm-900/82"
+              className="mb-8 grid grid-cols-2 gap-1 rounded-xl border border-orange-200/70 bg-white/78 p-1 dark:border-orange-500/15 dark:bg-warm-900/82"
             >
               {BUILDER_TABS.map((tab, index) => {
                 const selected = activeTab === tab.id;
@@ -128,19 +138,20 @@ export default function ResumeBuilder() {
                     role="tab"
                     aria-selected={selected}
                     aria-controls={`resume-builder-panel-${tab.id}`}
+                    aria-label={tab.label}
+                    title={`${tab.label} · ${tab.hint}`}
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setActiveTab(tab.id)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
-                    className={`flex min-w-0 flex-col items-center rounded-lg px-3 py-2.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 ${
+                    className={`flex min-w-0 items-center justify-center rounded-lg px-3 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 ${
                       selected
                         ? "bg-gradient-to-r from-orange-500/90 to-amber-400/85 text-white shadow-sm"
                         : "text-stone-700 hover:bg-orange-500/[0.08] hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-50"
                     }`}
                   >
-                    <span className="text-sm font-semibold">{tab.label}</span>
-                    <span className={`mt-0.5 hidden text-xs sm:block ${selected ? "text-white/85" : "opacity-75"}`}>
-                      {tab.hint}
-                    </span>
+                    <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={tab.icon} />
+                    </svg>
                   </button>
                 );
               })}
