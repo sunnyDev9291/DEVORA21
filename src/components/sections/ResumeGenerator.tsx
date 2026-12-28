@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import ResumeRawAiTextarea from "@/components/ui/ResumeRawAiTextarea";
 import CopyIconButton from "@/components/ui/CopyIconButton";
 import JobUrlDisplay from "@/components/ui/JobUrlDisplay";
-import { normalizeStoredPlatform } from "@/lib/resume-job-url";
+import { isLinkedInJobUrl, isValidJobUrl, normalizeStoredPlatform } from "@/lib/resume-job-url";
 import ResumeContentReview from "@/components/sections/ResumeContentReview";
 import ResumeFillHiddenJobFieldsToggle from "@/components/ui/ResumeFillHiddenJobFieldsToggle";
 import ResumeAutoPipelineProgress from "@/components/ui/ResumeAutoPipelineProgress";
@@ -17,7 +17,6 @@ import {
   type ResumeAutoPipelineStep,
   type ResumeAutoPipelineStepKey,
 } from "@/lib/resume-auto-pipeline";
-import { resolveResumeWizardStep } from "@/components/sections/ResumeStepper";
 import type { ResumeWorkspaceFabActions } from "@/components/ui/ResumeWorkspaceFabs";
 import { useAuth } from "@/context/AuthContext";
 import { profileApi, type UserResumeTemplateAsset } from "@/lib/profile-api";
@@ -153,7 +152,6 @@ interface ResumeGeneratorProps {
   userPrompt: string;
   /** False while another builder tab is shown; keeps portaled overlays off screen. */
   active?: boolean;
-  onWizardStepChange?: (step: number) => void;
   onFabActionsChange?: (actions: ResumeWorkspaceFabActions | null) => void;
 }
 
@@ -179,7 +177,6 @@ export default function ResumeGenerator({
   userTemplate,
   userPrompt,
   active = true,
-  onWizardStepChange,
   onFabActionsChange,
 }: ResumeGeneratorProps) {
   const { user } = useAuth();
@@ -277,17 +274,6 @@ export default function ResumeGenerator({
     setForm((prev) => ({ ...prev, customPrompt: alignWritingPromptJsonTemplate(userPrompt) }));
     promptPrefsLoadedRef.current = true;
   }, [userPrompt]);
-
-  const wizardStep = resolveResumeWizardStep({
-    hasTemplate: !!activeTemplate,
-    generating,
-    hasDraft: !!content,
-    isDone: step === "done",
-  });
-
-  useEffect(() => {
-    onWizardStepChange?.(wizardStep);
-  }, [wizardStep, onWizardStepChange]);
 
   useEffect(() => {
     setStep("form");
@@ -422,8 +408,10 @@ export default function ResumeGenerator({
     );
   }
 
+  const isLinkedInJobLink = isLinkedInJobUrl(form.jobLink);
+
   async function handleImportJobLink() {
-    if (generating || applying || importingJob) return;
+    if (generating || applying || importingJob || isLinkedInJobLink) return;
     const url = form.jobLink.trim();
     if (!url) {
       setError("Paste a job link first.");
@@ -528,12 +516,21 @@ export default function ResumeGenerator({
 
   const targetJobLabel = `${form.jobTitle.trim()} at ${form.companyName.trim()}`;
 
-  const canGenerate = !!activeTemplate && !!form.jobTitle.trim() && !!form.companyName.trim();
+  const hasValidJobLink = isValidJobUrl(form.jobLink);
+  const jobLinkError = !form.jobLink.trim()
+    ? "Job link is required."
+    : !hasValidJobLink
+      ? "Enter a valid job link starting with https:// or http://."
+      : "";
+  const canGenerate =
+    !!activeTemplate &&
+    hasValidJobLink &&
+    !!form.jobTitle.trim() &&
+    !!form.companyName.trim() &&
+    !!form.jobDescription.trim();
   const canJobCheck = !!form.companyName.trim();
   const canAutoPipeline =
     canGenerate &&
-    !!form.jobLink.trim() &&
-    !!form.jobDescription.trim() &&
     !generating &&
     !applying &&
     !autoPipelineRunning;
@@ -800,8 +797,12 @@ export default function ResumeGenerator({
       setError("Company name is required.");
       return null;
     }
-    if (!form.jobTitle.trim() && !form.jobDescription.trim()) {
-      setError("Job title or job description is required.");
+    if (jobLinkError) {
+      setError(jobLinkError);
+      return null;
+    }
+    if (!form.jobDescription.trim()) {
+      setError("Job description is required.");
       return null;
     }
 
@@ -1368,13 +1369,14 @@ export default function ResumeGenerator({
         <form onSubmit={handleGenerate} className="space-y-4">
           <div>
             <label htmlFor="jobLink" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Job link
+              Job link <span className="text-red-400">*</span>
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 id="jobLink"
                 name="jobLink"
                 type="url"
+                required
                 value={form.jobLink}
                 onChange={handleChange}
                 placeholder="https://boards.greenhouse.io/… or Lever / Ashby careers URL"
@@ -1390,7 +1392,15 @@ export default function ResumeGenerator({
                 <button
                   type="button"
                   onClick={() => void handleImportJobLink()}
-                  disabled={generating || applying || autoPipelineRunning || importingJob || !form.jobLink.trim()}
+                  disabled={
+                    generating ||
+                    applying ||
+                    autoPipelineRunning ||
+                    importingJob ||
+                    !form.jobLink.trim() ||
+                    isLinkedInJobLink
+                  }
+                  title={isLinkedInJobLink ? "Apply is unavailable for LinkedIn links" : undefined}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed px-5 py-3 text-sm font-semibold transition-all"
                 >
                   {importingJob ? (
@@ -1407,9 +1417,17 @@ export default function ResumeGenerator({
                 </button>
               </div>
             </div>
-            <p className="mt-1.5 text-xs text-slate-400">
-              Apply fills job title, company name, and description from the posting, then you can generate the AI draft.
-            </p>
+            {form.jobLink.trim() && !hasValidJobLink ? (
+              <p className="mt-1.5 text-xs text-red-500 dark:text-red-400" role="status">
+                {jobLinkError}
+              </p>
+            ) : (
+              <p className="mt-1.5 text-xs text-slate-400">
+                {isLinkedInJobLink
+                  ? "Apply is unavailable for LinkedIn links. Enter the company name, job title, and description manually."
+                  : "Apply fills job title, company name, and description from the posting, then you can generate the AI draft."}
+              </p>
+            )}
             {jobFetchWarning && (
               <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2.5">
                 <svg className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1483,7 +1501,7 @@ export default function ResumeGenerator({
                 htmlFor="jobDescription"
                 className="block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                Job description
+                Job description <span className="text-red-400">*</span>
               </label>
               <button
                 type="button"
@@ -1511,8 +1529,9 @@ export default function ResumeGenerator({
                 name="jobDescription"
                 value={form.jobDescription}
                 onChange={handleChange}
+                required
                 disabled={generating || applying || autoPipelineRunning}
-                placeholder="Paste the full job posting for better keyword matching…"
+                placeholder="Paste the full job posting…"
                 className={`${inputClass} h-[260px] max-h-[260px] min-w-0 flex-1 resize-none overflow-y-auto`}
               />
               <CopyIconButton

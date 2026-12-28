@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import ResumeFromJobPanel from "@/components/sections/ResumeFromJobPanel";
 import ResumeGenerator from "@/components/sections/ResumeGenerator";
-import ResumeStepper from "@/components/sections/ResumeStepper";
 import ResumeTemplatePreviewButton from "@/components/ui/ResumeTemplatePreviewButton";
 import ResumeWorkspaceFabs, {
   type ResumeWorkspaceFabActions,
@@ -16,40 +15,19 @@ import { ui } from "@/lib/ui-styles";
 
 type BuilderTab = "from-job" | "generator";
 
-const BUILDER_TAB_STORAGE_KEY = "dv21:resume-builder-tab";
-
 const BUILDER_TABS: Array<{ id: BuilderTab; label: string; hint: string }> = [
-  { id: "from-job", label: "One-click", hint: "Job link to PDF" },
   { id: "generator", label: "Manual input", hint: "Enter job details step by step" },
+  { id: "from-job", label: "One-click", hint: "Job link to PDF" },
 ];
 
 export default function ResumeBuilder() {
   const { user } = useAuth();
   const { template, prompt, loading, error } = useUserProfileAssets(user?.id);
-  const [wizardStep, setWizardStep] = useState(1);
-  const [activeTab, setActiveTab] = useState<BuilderTab>("from-job");
+  const [activeTab, setActiveTab] = useState<BuilderTab>("generator");
   const tabRefs = useRef<Partial<Record<BuilderTab, HTMLButtonElement | null>>>({});
   const [fabBySource, setFabBySource] = useState<
     Partial<Record<BuilderTab, ResumeWorkspaceFabActions | null>>
   >({});
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(BUILDER_TAB_STORAGE_KEY);
-      if (stored === "from-job" || stored === "generator") setActiveTab(stored);
-    } catch {
-      // Storage can be unavailable in private browsing.
-    }
-  }, []);
-
-  const selectTab = (tab: BuilderTab) => {
-    setActiveTab(tab);
-    try {
-      window.localStorage.setItem(BUILDER_TAB_STORAGE_KEY, tab);
-    } catch {
-      // Ignore storage failures; the tab still switches.
-    }
-  };
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
@@ -60,7 +38,7 @@ export default function ResumeBuilder() {
     else return;
     event.preventDefault();
     const tab = BUILDER_TABS[next].id;
-    selectTab(tab);
+    setActiveTab(tab);
     tabRefs.current[tab]?.focus();
   };
 
@@ -151,7 +129,7 @@ export default function ResumeBuilder() {
                     aria-selected={selected}
                     aria-controls={`resume-builder-panel-${tab.id}`}
                     tabIndex={selected ? 0 : -1}
-                    onClick={() => selectTab(tab.id)}
+                    onClick={() => setActiveTab(tab.id)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                     className={`flex min-w-0 flex-col items-center rounded-lg px-3 py-2.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 ${
                       selected
@@ -170,21 +148,11 @@ export default function ResumeBuilder() {
 
             {/* Both panels stay mounted so switching tabs keeps inputs and in-progress runs. */}
             <div
-              id="resume-builder-panel-from-job"
-              role="tabpanel"
-              aria-labelledby="resume-builder-tab-from-job"
-              hidden={activeTab !== "from-job"}
-            >
-              <ResumeFromJobPanel onFabActionsChange={reportFromJobFabs} />
-            </div>
-
-            <div
               id="resume-builder-panel-generator"
               role="tabpanel"
               aria-labelledby="resume-builder-tab-generator"
               hidden={activeTab !== "generator"}
             >
-              <ResumeStepper currentStep={wizardStep} />
               {loading && !template && !prompt ? (
                 <p className="text-sm text-slate-500">Loading your profile…</p>
               ) : (
@@ -192,10 +160,18 @@ export default function ResumeBuilder() {
                   userTemplate={template}
                   userPrompt={prompt?.content ?? ""}
                   active={activeTab === "generator"}
-                  onWizardStepChange={setWizardStep}
                   onFabActionsChange={reportGeneratorFabs}
                 />
               )}
+            </div>
+
+            <div
+              id="resume-builder-panel-from-job"
+              role="tabpanel"
+              aria-labelledby="resume-builder-tab-from-job"
+              hidden={activeTab !== "from-job"}
+            >
+              <ResumeFromJobPanel onFabActionsChange={reportFromJobFabs} />
             </div>
           </div>
         </div>

@@ -29,6 +29,30 @@ export function isHttpJobUrl(value: string | null | undefined): boolean {
   return /^https?:\/\//i.test(v);
 }
 
+/** True when value is a parseable http(s) URL. */
+export function isValidJobUrl(value: string | null | undefined): boolean {
+  if (!isHttpJobUrl(value)) return false;
+  try {
+    return Boolean(new URL((value ?? "").trim()).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** True when value is a LinkedIn URL (linkedin.com, its subdomains, or lnkd.in short links). */
+export function isLinkedInJobUrl(value: string | null | undefined): boolean {
+  const v = (value ?? "").trim();
+  if (!v) return false;
+  try {
+    const host = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(v) ? v : `https://${v}`).hostname
+      .toLowerCase()
+      .replace(/\.$/, "");
+    return ["linkedin.com", "lnkd.in"].some((domain) => host === domain || host.endsWith(`.${domain}`));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Normalize a stored/API jobUrl for display.
  * Missing/blank → "not tracked".
