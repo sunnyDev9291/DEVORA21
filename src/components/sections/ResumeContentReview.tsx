@@ -47,6 +47,8 @@ interface ResumeContentReviewProps {
   generationKey: number;
   fillHiddenJobFields?: boolean;
   onFillHiddenJobFieldsChange?: (enabled: boolean) => void;
+  /** Hide the fixed Apply dock while a preview or dialog is open above the page. */
+  dockHidden?: boolean;
   /** Compact layout for side-by-side use inside the ATS modal */
   embedded?: boolean;
   regenerateChanges?: ResumeFieldChange[];
@@ -109,6 +111,7 @@ export default function ResumeContentReview({
   generationKey,
   fillHiddenJobFields,
   onFillHiddenJobFieldsChange,
+  dockHidden = false,
   embedded = false,
   regenerateChanges = [],
   regenerateFeedback = null,
@@ -720,12 +723,12 @@ export default function ResumeContentReview({
         <>
           {/* Keep last fields scrollable above the fixed dock */}
           <div className="h-72" aria-hidden />
-          {mounted
+          {mounted && !dockHidden
             ? createPortal(
                 <div
                   role="region"
                   aria-label="Apply resume changes"
-                  className="pointer-events-auto fixed inset-x-0 bottom-0 z-[10050] border-t border-slate-200 dark:border-white/[0.12] bg-white dark:bg-warm-900 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.45)]"
+                  className="pointer-events-auto fixed inset-x-0 bottom-0 z-[105] border-t border-slate-200 dark:border-white/[0.12] bg-white dark:bg-warm-900 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.45)]"
                 >
                   <div className="relative z-10 mx-auto w-full max-w-[70vw] px-4 py-4 sm:px-6 lg:px-8 pr-28 sm:pr-36">
                     {applyBarInner}

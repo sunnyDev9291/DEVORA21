@@ -151,6 +151,8 @@ const ResumeChatDialog = dynamic(() => import("@/components/ui/ResumeChatDialog"
 interface ResumeGeneratorProps {
   userTemplate: UserResumeTemplateAsset | null;
   userPrompt: string;
+  /** False while another builder tab is shown; keeps portaled overlays off screen. */
+  active?: boolean;
   onWizardStepChange?: (step: number) => void;
   onFabActionsChange?: (actions: ResumeWorkspaceFabActions | null) => void;
 }
@@ -176,6 +178,7 @@ function base64ToBlob(base64: string, mime: string): Blob {
 export default function ResumeGenerator({
   userTemplate,
   userPrompt,
+  active = true,
   onWizardStepChange,
   onFabActionsChange,
 }: ResumeGeneratorProps) {
@@ -546,7 +549,7 @@ export default function ResumeGenerator({
 
     onFabActionsChange({
       showClear: true,
-      clearDisabled: generating || applying || !hasClearableContent,
+      clearDisabled: generating || applying || importingJob || autoPipelineRunning || !hasClearableContent,
       onClear: handleClear,
       showChat: true,
       chatDisabled: false,
@@ -558,6 +561,8 @@ export default function ResumeGenerator({
     hasClearableContent,
     generating,
     applying,
+    importingJob,
+    autoPipelineRunning,
   ]); // eslint-disable-line react-hooks/exhaustive-deps -- handleClear reads latest state
 
   useEffect(() => {
@@ -1878,6 +1883,7 @@ export default function ResumeGenerator({
               generationKey={generationKey}
               fillHiddenJobFields={fillHiddenJobFields}
               onFillHiddenJobFieldsChange={setFillHiddenJobFields}
+              dockHidden={!active || previewOpen || downloadChooserOpen || resumeChatOpen || jobCheckOpen}
               regenerateChanges={regenerateChanges}
               regenerateFeedback={regenerateFeedback}
               changedFieldIds={changedFieldIds}
@@ -1906,7 +1912,7 @@ export default function ResumeGenerator({
 
       {RESUME_SCORE_SYSTEM_ENABLED && (
         <ResumeAtsScoreModal
-          open={atsModalOpen}
+          open={active && atsModalOpen}
           onClose={() => setAtsModalOpen(false)}
           jobTitle={targetJobLabel}
           score={resumeScore}
@@ -1956,7 +1962,7 @@ export default function ResumeGenerator({
       )}
 
       <PdfPreviewModal
-        open={previewOpen}
+        open={active && previewOpen}
         onClose={() => setPreviewOpen(false)}
         title={pdfFileName || fileName.replace(/\.docx$/i, ".pdf") || "Resume PDF"}
         subtitle="Tailored resume PDF · ready to download"
@@ -1968,7 +1974,7 @@ export default function ResumeGenerator({
       />
 
       <ResumeDownloadChooser
-        open={downloadChooserOpen}
+        open={active && downloadChooserOpen}
         archiveId={archiveId}
         onClose={() => setDownloadChooserOpen(false)}
         defaultIncludePdf
@@ -1977,7 +1983,7 @@ export default function ResumeGenerator({
       />
 
       <JobCheckBoard
-        open={jobCheckOpen}
+        open={active && jobCheckOpen}
         loading={jobChecking}
         error={jobCheckError}
         output={jobCheckOutput}
@@ -1993,7 +1999,7 @@ export default function ResumeGenerator({
       />
 
       <ResumeChatDialog
-        open={resumeChatOpen}
+        open={active && resumeChatOpen}
         onClose={() => setResumeChatOpen(false)}
         content={content}
         profile={chatProfile}
