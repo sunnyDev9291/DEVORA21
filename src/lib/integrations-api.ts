@@ -23,6 +23,7 @@ export type CreateBidLogBody = {
   bidder_id?: string;
   status?: BidLogStatus;
   applied_at?: string;
+  is_easy_apply?: boolean;
   tz_offset?: number;
   resume_title?: string;
   save_to_profile?: boolean;
@@ -181,6 +182,7 @@ export const integrationsApi = {
     if (body.bidder_id?.trim()) payload.bidder_id = body.bidder_id.trim();
     if (body.status) payload.status = body.status;
     if (body.applied_at?.trim()) payload.applied_at = body.applied_at.trim();
+    if (typeof body.is_easy_apply === "boolean") payload.is_easy_apply = body.is_easy_apply;
     if (typeof body.tz_offset === "number") payload.tz_offset = body.tz_offset;
     if (body.resume_title?.trim()) payload.resume_title = body.resume_title.trim();
     if (body.resume_id?.trim()) payload.resume_id = body.resume_id.trim();
@@ -188,7 +190,6 @@ export const integrationsApi = {
       payload.confirm_warnings = body.confirm_warnings;
     }
     // Do not send save_to_profile (leave off). Do not send screenshots / job_posting_id / from_jobs.
-    // Do not send is_easy_apply — the backend checks Easy Apply when the log is created.
 
     const { res, data } = await integrationRequest<CreateBidLogSuccess>(
       "/integrations/bid-logs",

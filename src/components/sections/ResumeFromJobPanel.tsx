@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import JobCheckBoard from "@/components/ui/JobCheckBoard";
-import JobEasyApplyStatus from "@/components/ui/JobEasyApplyStatus";
 import ResumeFromJobProgress from "@/components/ui/ResumeFromJobProgress";
 import ResumeBusinessDomainSection from "@/components/ui/ResumeBusinessDomainSection";
 import ResumeRankListSection from "@/components/ui/ResumeRankListSection";
@@ -524,7 +523,6 @@ export default function ResumeFromJobPanel({ onFabActionsChange }: ResumeFromJob
             </button>
           ) : null}
         </div>
-        <JobEasyApplyStatus url={jobUrl} />
         <ClaudeModelSelector
           id="from-job-claude-model"
           value={claudeModel}

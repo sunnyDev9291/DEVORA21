@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import ResumeRawAiTextarea from "@/components/ui/ResumeRawAiTextarea";
 import CopyIconButton from "@/components/ui/CopyIconButton";
 import JobUrlDisplay from "@/components/ui/JobUrlDisplay";
-import JobEasyApplyStatus from "@/components/ui/JobEasyApplyStatus";
 import { isLinkedInJobUrl, isValidJobUrl, normalizeStoredPlatform } from "@/lib/resume-job-url";
 import ResumeContentReview from "@/components/sections/ResumeContentReview";
 import ResumeFillHiddenJobFieldsToggle from "@/components/ui/ResumeFillHiddenJobFieldsToggle";
@@ -1418,7 +1417,6 @@ export default function ResumeGenerator({
                 </button>
               </div>
             </div>
-            <JobEasyApplyStatus url={form.jobLink} className="mt-2" />
             {form.jobLink.trim() && !hasValidJobLink ? (
               <p className="mt-1.5 text-xs text-red-500 dark:text-red-400" role="status">
                 {jobLinkError}
